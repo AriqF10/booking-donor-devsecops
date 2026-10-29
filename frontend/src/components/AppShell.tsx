@@ -38,7 +38,7 @@ export default function AppShell({ title, children }: { title: string; children:
       <aside className="flex w-60 flex-col border-r border-[#E7E3DB] bg-white">
         <div className="flex items-center gap-2 px-5 py-5">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#9D1C3B] font-semibold text-white">
-            V
+            D
           </span>
           <div>
             <p className="text-sm font-semibold">Donorly</p>
