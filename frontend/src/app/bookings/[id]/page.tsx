@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { getBookingById } from "@/lib/api";
 import { Booking } from "@/lib/types";
+import AppShell from "@/components/AppShell";
+import StatusBadge from "@/components/StatusBadge";
 
 export default function BookingDetailPage() {
   const router = useRouter();
@@ -15,11 +17,6 @@ export default function BookingDetailPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!localStorage.getItem("token")) {
-      router.replace("/login");
-      return;
-    }
-
     getBookingById(id).then((res) => {
       if (res.success && res.data) setBooking(res.data);
       else setError(res.error?.message ?? "Gagal memuat booking");
@@ -27,42 +24,40 @@ export default function BookingDetailPage() {
     });
   }, [id]);
 
-  if (loading) return <p className="mt-20 text-center">Memuat...</p>;
-
-  if (error) {
-    return (
-      <main className="mx-auto mt-20 max-w-sm px-4 text-center">
-        <p className="text-red-600">{error}</p>
-        <button onClick={() => router.push("/bookings")} className="mt-4 text-sm text-red-600 underline">
-          Kembali ke daftar booking
-        </button>
-      </main>
-    );
-  }
-
   return (
-    <main className="mx-auto mt-10 max-w-md px-4">
-      <button onClick={() => router.push("/bookings")} className="text-sm opacity-70">
-        ← Kembali
-      </button>
+    <AppShell title="Detail booking">
+      <div className="mx-auto max-w-md">
+        <button onClick={() => router.push("/bookings")} className="text-sm text-[#6B6B6B] hover:text-[#1C1C1A]">
+          ← Kembali
+        </button>
 
-      <div className="mt-4 rounded border p-5">
-        <h1 className="text-lg font-semibold">Booking #{booking!.id}</h1>
-        <dl className="mt-4 space-y-2 text-sm">
-          <div className="flex justify-between">
-            <dt className="opacity-70">Slot ID</dt>
-            <dd>{booking!.slot_id}</dd>
+        {loading ? (
+          <p className="mt-6 text-sm text-[#6B6B6B]">Memuat...</p>
+        ) : error ? (
+          <p className="mt-6 rounded-lg bg-[#FBEAEE] px-4 py-3 text-sm text-[#9D1C3B]">{error}</p>
+        ) : (
+          <div className="mt-4 rounded-xl border border-[#E7E3DB] bg-white p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Booking #{booking!.id}</h2>
+              <StatusBadge status={booking!.status} />
+            </div>
+            <dl className="mt-5 space-y-3 text-sm">
+              <div className="flex justify-between border-b border-[#F0EBE3] pb-3">
+                <dt className="text-[#6B6B6B]">Slot ID</dt>
+                <dd>{booking!.slot_id}</dd>
+              </div>
+              <div className="flex justify-between border-b border-[#F0EBE3] pb-3">
+                <dt className="text-[#6B6B6B]">Status</dt>
+                <dd>{booking!.status}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-[#6B6B6B]">Dibuat</dt>
+                <dd>{new Date(booking!.created_at).toLocaleString("id-ID")}</dd>
+              </div>
+            </dl>
           </div>
-          <div className="flex justify-between">
-            <dt className="opacity-70">Status</dt>
-            <dd>{booking!.status}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="opacity-70">Dibuat</dt>
-            <dd>{new Date(booking!.created_at).toLocaleString("id-ID")}</dd>
-          </div>
-        </dl>
+        )}
       </div>
-    </main>
+    </AppShell>
   );
 }

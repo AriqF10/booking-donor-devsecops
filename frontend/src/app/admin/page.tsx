@@ -1,9 +1,10 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createSlot, getAllBookings, updateBookingStatus } from "@/lib/api";
 import { Booking, User } from "@/lib/types";
+import AppShell from "@/components/AppShell";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -23,13 +24,11 @@ export default function AdminPage() {
       router.replace("/login");
       return;
     }
-
     const user: User = JSON.parse(raw);
     if (user.role !== "admin") {
       router.replace("/slots");
       return;
     }
-
     loadBookings();
   }, []);
 
@@ -45,78 +44,78 @@ export default function AdminPage() {
     loadBookings();
   }
 
+  const pending = bookings.filter((b) => b.status === "pending");
+
   return (
-    <main className="mx-auto mt-10 max-w-2xl px-4">
-      <h1 className="text-xl font-semibold">Dashboard Admin</h1>
+    <AppShell title="Kelola sesi donor">
+      <div className="mx-auto max-w-4xl">
+        <h2 className="text-2xl font-semibold">Kelola sesi donor</h2>
+        <p className="mt-1 text-sm text-[#6B6B6B]">Atur jadwal dan konfirmasi booking masuk.</p>
 
-      <section className="mt-6">
-        <h2 className="font-medium">Tambah jadwal</h2>
-        <form onSubmit={handleCreateSlot} className="mt-3 grid grid-cols-2 gap-3">
-          <input
-            type="date"
-            required
-            value={form.tanggal}
-            onChange={(e) => setForm({ ...form, tanggal: e.target.value })}
-            className="col-span-2 rounded border px-3 py-2"
-          />
-          <input
-            type="time"
-            required
-            value={form.jam_mulai}
-            onChange={(e) => setForm({ ...form, jam_mulai: e.target.value })}
-            className="rounded border px-3 py-2"
-          />
-          <input
-            type="time"
-            required
-            value={form.jam_selesai}
-            onChange={(e) => setForm({ ...form, jam_selesai: e.target.value })}
-            className="rounded border px-3 py-2"
-          />
-          <input
-            type="number"
-            min={1}
-            required
-            value={form.kuota_total}
-            onChange={(e) => setForm({ ...form, kuota_total: Number(e.target.value) })}
-            className="col-span-2 rounded border px-3 py-2"
-            placeholder="Kuota total"
-          />
-          <button type="submit" className="col-span-2 rounded bg-red-700 py-2 text-white">
-            Tambah jadwal
-          </button>
-        </form>
-        {message && <p className="mt-2 text-sm text-green-600">{message}</p>}
-      </section>
+        <div className="mt-6 grid gap-5 md:grid-cols-2">
+          <section className="rounded-xl border border-[#E7E3DB] bg-white p-6">
+            <h3 className="font-medium">Tambah jadwal</h3>
+            <p className="mt-0.5 text-sm text-[#6B6B6B]">Buat sesi donor baru untuk peserta.</p>
+            <form onSubmit={handleCreateSlot} className="mt-4 space-y-3">
+              <div>
+                <label className="block text-sm font-medium">Tanggal</label>
+                <input type="date" required value={form.tanggal}
+                  onChange={(e) => setForm({ ...form, tanggal: e.target.value })}
+                  className="mt-1 w-full rounded-lg border border-[#E7E3DB] px-3 py-2" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium">Waktu mulai</label>
+                  <input type="time" required value={form.jam_mulai}
+                    onChange={(e) => setForm({ ...form, jam_mulai: e.target.value })}
+                    className="mt-1 w-full rounded-lg border border-[#E7E3DB] px-3 py-2" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium">Waktu selesai</label>
+                  <input type="time" required value={form.jam_selesai}
+                    onChange={(e) => setForm({ ...form, jam_selesai: e.target.value })}
+                    className="mt-1 w-full rounded-lg border border-[#E7E3DB] px-3 py-2" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium">Kuota peserta</label>
+                <input type="number" min={1} required value={form.kuota_total}
+                  onChange={(e) => setForm({ ...form, kuota_total: Number(e.target.value) })}
+                  className="mt-1 w-full rounded-lg border border-[#E7E3DB] px-3 py-2" placeholder="Contoh: 20" />
+              </div>
+              <button type="submit" className="w-full rounded-lg bg-[#9D1C3B] py-2.5 text-sm font-medium text-white hover:bg-[#7A1530]">
+                Tambah jadwal
+              </button>
+              {message && <p className="text-sm text-[#2F6B4F]">{message}</p>}
+            </form>
+          </section>
 
-      <section className="mt-10">
-        <h2 className="font-medium">Booking masuk</h2>
-        <ul className="mt-3 divide-y border-y">
-          {bookings.map((booking) => (
-            <li key={booking.id} className="flex items-center justify-between py-3">
-              <span className="text-sm">
-                Booking #{booking.id} · {booking.status}
-              </span>
-              {booking.status === "pending" && (
-                <span className="flex gap-2">
-                  <button
-                    onClick={() => handleDecision(booking.id, "approved")}
-                    className="rounded border border-green-600 px-3 py-1 text-sm text-green-600"
-                  >
-                    Setujui
-                  </button>
-                  <button
-                    onClick={() => handleDecision(booking.id, "rejected")}
-                    className="rounded border border-red-600 px-3 py-1 text-sm text-red-600"
-                  >
-                    Tolak
-                  </button>
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-    </main>
+          <section className="rounded-xl border border-[#E7E3DB] bg-white p-6">
+            <h3 className="font-medium">Booking masuk</h3>
+            <p className="mt-0.5 text-sm text-[#6B6B6B]">Permintaan yang menunggu konfirmasi.</p>
+            {pending.length === 0 ? (
+              <p className="mt-4 text-sm text-[#6B6B6B]">Tidak ada booking menunggu.</p>
+            ) : (
+              <ul className="mt-4 space-y-3">
+                {pending.map((b) => (
+                  <li key={b.id} className="flex items-center justify-between rounded-lg border border-[#E7E3DB] p-3">
+                    <div>
+                      <p className="text-xs text-[#6B6B6B]">Booking #{b.id}</p>
+                      <p className="mt-0.5 text-sm font-medium">Slot {b.slot_id}</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button onClick={() => handleDecision(b.id, "rejected")}
+                        className="rounded-lg border border-[#9D1C3B] px-3 py-1.5 text-sm text-[#9D1C3B] hover:bg-[#FBEAEE]">Tolak</button>
+                      <button onClick={() => handleDecision(b.id, "approved")}
+                        className="rounded-lg bg-[#9D1C3B] px-3 py-1.5 text-sm text-white hover:bg-[#7A1530]">Setujui</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
+    </AppShell>
   );
 }
