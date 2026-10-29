@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { getSlots, createBooking } from "@/lib/api";
 import { Slot } from "@/lib/types";
+import AppShell from "@/components/AppShell";
 
 export default function SlotsPage() {
-  const router = useRouter();
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loading, setLoading] = useState(true);
   const [bookingId, setBookingId] = useState<number | null>(null);
@@ -19,10 +18,6 @@ export default function SlotsPage() {
   }
 
   useEffect(() => {
-    if (!localStorage.getItem("token")) {
-      router.replace("/login");
-      return;
-    }
     loadSlots();
   }, []);
 
@@ -31,7 +26,6 @@ export default function SlotsPage() {
     setMessage(null);
     const res = await createBooking(slot.id);
     setBookingId(null);
-
     if (!res.success) {
       setMessage({ type: "error", text: res.error?.message ?? "Booking gagal" });
       return;
@@ -40,40 +34,60 @@ export default function SlotsPage() {
     loadSlots();
   }
 
-  if (loading) return <p className="mt-20 text-center">Memuat jadwal...</p>;
-
   return (
-    <main className="mx-auto mt-10 max-w-2xl px-4">
-      <h1 className="text-xl font-semibold">Jadwal tersedia</h1>
+    <AppShell title="Pilih jadwal donor">
+      <div className="mx-auto max-w-3xl">
+        <h2 className="text-2xl font-semibold">Pilih jadwal donor</h2>
+        <p className="mt-1 text-sm text-[#6B6B6B]">Temukan sesi yang sesuai dengan waktu Anda.</p>
 
-      {message && (
-        <p className={`mt-4 text-sm ${message.type === "success" ? "text-green-500" : "text-red-500"}`}>
-          {message.text}
-        </p>
-      )}
+        {message && (
+          <p
+            className={`mt-4 rounded-lg px-4 py-2 text-sm ${
+              message.type === "success"
+                ? "bg-[#EAF1EC] text-[#2F6B4F]"
+                : "bg-[#FBEAEE] text-[#9D1C3B]"
+            }`}
+          >
+            {message.text}
+          </p>
+        )}
 
-      <ul className="mt-6 divide-y border-y">
-        {slots.map((slot) => {
-          const penuh = slot.kuota_sisa <= 0;
-          return (
-            <li key={slot.id} className="flex items-center justify-between py-4">
-              <div>
-                <p className="font-medium">{slot.tanggal}</p>
-                <p className="text-sm opacity-70">
-                  {slot.jam_mulai}–{slot.jam_selesai} · sisa {slot.kuota_sisa}/{slot.kuota_total}
-                </p>
-              </div>
-              <button
-                onClick={() => handleBook(slot)}
-                disabled={penuh || bookingId === slot.id}
-                className="rounded bg-red-700 px-4 py-2 text-sm text-white disabled:opacity-40"
-              >
-                {penuh ? "Penuh" : bookingId === slot.id ? "Memproses..." : "Booking"}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </main>
+        {loading ? (
+          <p className="mt-6 text-sm text-[#6B6B6B]">Memuat jadwal...</p>
+        ) : (
+          <ul className="mt-6 space-y-3">
+            {slots.map((slot) => {
+              const penuh = slot.kuota_sisa <= 0;
+              const persen = Math.round((slot.kuota_sisa / slot.kuota_total) * 100);
+              return (
+                <li key={slot.id} className="rounded-xl border border-[#E7E3DB] bg-white p-5">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex-1">
+                      <p className="font-medium">{slot.tanggal}</p>
+                      <p className="mt-1 text-sm text-[#6B6B6B]">
+                        {slot.jam_mulai}–{slot.jam_selesai} · sisa {slot.kuota_sisa}/{slot.kuota_total} peserta
+                      </p>
+                      <div className="mt-3 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-[#F0EBE3]">
+                        <div
+                          className="h-full rounded-full bg-[#9D1C3B]"
+                          style={{ width: `${persen}%` }}
+                        />
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => handleBook(slot)}
+                      disabled={penuh || bookingId === slot.id}
+                      className="rounded-lg bg-[#9D1C3B] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#7A1530] disabled:bg-[#D9D2C8] disabled:text-[#8A857C]"
+                    >
+                      {penuh ? "Penuh" : bookingId === slot.id ? "Memproses..." : "Booking"}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </AppShell>
   );
 }
