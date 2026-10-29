@@ -53,6 +53,29 @@ export async function getSlots(): Promise<ApiResponse<Slot[]>> {
   return request("/slots");
 }
 
+const mockBookings: Booking[] = [
+  { id: 101, slot_id: 1, status: "pending", created_at: "2026-10-27T09:00:00Z" },
+  { id: 102, slot_id: 3, status: "approved", created_at: "2026-10-28T09:00:00Z" },
+];
+
+export async function getMyBookings(): Promise<ApiResponse<Booking[]>> {
+  if (USE_MOCK) {
+    return { success: true, data: mockBookings.map((b) => ({ ...b })) };
+  }
+  return request("/bookings");
+}
+
+export async function getBookingById(id: number): Promise<ApiResponse<Booking>> {
+  if (USE_MOCK) {
+    const booking = mockBookings.find((b) => b.id === id);
+    if (!booking) {
+      return { success: false, error: { code: "FORBIDDEN", message: "Anda tidak memiliki akses ke booking ini" } };
+    }
+    return { success: true, data: { ...booking } };
+  }
+  return request(`/bookings/${id}`);
+}
+
 export async function createBooking(slotId: number): Promise<ApiResponse<Booking>> {
   if (USE_MOCK) {
     const slot = mockSlots.find((s) => s.id === slotId);
