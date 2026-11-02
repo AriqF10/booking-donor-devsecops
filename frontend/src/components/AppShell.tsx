@@ -24,7 +24,7 @@ export default function AppShell({ title, children }: { title: string; children:
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setUser(JSON.parse(raw));
-  }, []);
+  }, [router]);
 
   function logout() {
     localStorage.removeItem("token");

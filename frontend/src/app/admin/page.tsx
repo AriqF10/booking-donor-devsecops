@@ -30,7 +30,7 @@ export default function AdminPage() {
       return;
     }
     loadBookings();
-  }, []);
+  }, [router]);
 
   async function handleCreateSlot(e: FormEvent) {
     e.preventDefault();
