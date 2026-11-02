@@ -69,7 +69,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#E7E3DB] px-3 py-2 text-sm outline-none focus:border-[#9D1C3B]"
+                className="mt-1 w-full rounded-lg border border-[#E7E3DB] bg-white px-3 py-2 text-sm text-[#1C1C1A] outline-none focus:border-[#9D1C3B]"
               />
             </div>
 
@@ -81,7 +81,7 @@ export default function LoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-lg border border-[#E7E3DB] px-3 py-2 pr-20 text-sm outline-none focus:border-[#9D1C3B]"
+                  className="w-full rounded-lg border border-[#E7E3DB] bg-white px-3 py-2 pr-20 text-sm text-[#1C1C1A] outline-none focus:border-[#9D1C3B]"
                 />
                 <button
                   type="button"
