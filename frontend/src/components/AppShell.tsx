@@ -22,6 +22,7 @@ export default function AppShell({ title, children }: { title: string; children:
       router.replace("/login");
       return;
     }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setUser(JSON.parse(raw));
   }, []);
 

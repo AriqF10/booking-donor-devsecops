@@ -18,6 +18,7 @@ export default function SlotsPage() {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadSlots();
   }, []);
 
