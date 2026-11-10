@@ -1,0 +1,54 @@
+name: DevSecOps security pipeline
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  secret-scan:
+  runs-on: ubuntu-latest
+  steps:
+  - uses: actions/checkout@v4
+    with:
+      fetch-depth: 0
+  - name: jalanin GitLeaks
+    uses: gitleaks/gitleaks-action@v2.12.0
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  sca-frontend:
+    name: SCA - Frontend (npm audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: npm audit (gagal kalo high/critical)
+        run: npm audit --audit-level=high
+  sca-backend:
+    name: SCA - Backend (composer audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+      - name: composer audit
+        run: composer audit 
+
+  sast:
+    name: SAST (Semgrep - OWASP)
+    runs-on: ubuntu-latest
+    steps- uses: actions/checkout@v4
+      - name: Install Semgrep
+        run: pip install semgrep
+      - name: Semgrep scan (gagal bila ada temuan)
+        run: semgrep scan --config p/owasp-top-ten --config p/php --config p/javascript --error
