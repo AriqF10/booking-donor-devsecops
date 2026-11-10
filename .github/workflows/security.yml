@@ -1,4 +1,4 @@
-name: DevSecOps security pipeline
+name: DevSecOps Security Pipeline
 
 on:
   push:
@@ -6,15 +6,16 @@ on:
 
 jobs:
   secret-scan:
-  runs-on: ubuntu-latest
-  steps:
-  - uses: actions/checkout@v4
-    with:
-      fetch-depth: 0
-  - name: jalanin GitLeaks
-    uses: gitleaks/gitleaks-action@v2.12.0
-    env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    name: Secret Scanning (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Jalankan Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   sca-frontend:
     name: SCA - Frontend (npm audit)
@@ -22,14 +23,14 @@ jobs:
     defaults:
       run:
         working-directory: frontend
-
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: npm audit (gagal kalo high/critical)
+      - name: npm audit (gagal bila High/Critical)
         run: npm audit --audit-level=high
+
   sca-backend:
     name: SCA - Backend (composer audit)
     runs-on: ubuntu-latest
@@ -42,9 +43,9 @@ jobs:
         with:
           php-version: '8.5'
       - name: composer audit
-        run: composer audit 
+        run: composer audit
 
-    sast:
+  sast:
     name: SAST (Semgrep - OWASP)
     runs-on: ubuntu-latest
     steps:
