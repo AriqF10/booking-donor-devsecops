@@ -44,10 +44,11 @@ jobs:
       - name: composer audit
         run: composer audit 
 
-  sast:
+    sast:
     name: SAST (Semgrep - OWASP)
     runs-on: ubuntu-latest
-    steps:- uses: actions/checkout@v4
+    steps:
+      - uses: actions/checkout@v4
       - name: Install Semgrep
         run: pip install semgrep
       - name: Semgrep scan (gagal bila ada temuan)
