@@ -13,7 +13,7 @@ services:
     build: ./backend
     environment:
       CI_ENVIRONMENT: development
-      app.baseURL: http://localhost:8080/
+      app.baseURL: http://localhost/
       database.default.hostname: db
       database.default.database: donorly
       database.default.username: postgres
@@ -23,21 +23,27 @@ services:
       database.default.charset: utf8
       JWT_SECRET: ${JWT_SECRET}
       JWT_TTL: "7200"
-    ports:
-      - "8080:8080"
     depends_on: [db]
     networks: [app_net, db_net]
 
   frontend:
     build: ./frontend
     environment:
-      NEXT_PUBLIC_API_BASE_URL: http://localhost:8080/api
-    ports:
-      - "3000:3000"
+      NEXT_PUBLIC_API_BASE_URL: /api
     depends_on: [backend]
     networks: [app_net]
 
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [frontend, backend]
+    networks: [edge_net, app_net]
+
 networks:
+  edge_net:
   app_net:
   db_net:
 
