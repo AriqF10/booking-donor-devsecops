@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: donorly
+    networks: [db_net]
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    environment:
+      CI_ENVIRONMENT: development
+      app.baseURL: http://localhost:8080/
+      database.default.hostname: db
+      database.default.database: donorly
+      database.default.username: postgres
+      database.default.password: ${POSTGRES_PASSWORD}
+      database.default.DBDriver: Postgre
+      database.default.port: "5432"
+      database.default.charset: utf8
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_TTL: "7200"
+    ports:
+      - "8080:8080"
+    depends_on: [db]
+    networks: [app_net, db_net]
+
+  frontend:
+    build: ./frontend
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8080/api
+    ports:
+      - "3000:3000"
+    depends_on: [backend]
+    networks: [app_net]
+
+networks:
+  app_net:
+  db_net:
+
+volumes:
+  db_data:
