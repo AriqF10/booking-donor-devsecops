@@ -31,6 +31,22 @@ jobs:
       - name: npm audit (gagal bila High/Critical)
         run: npm audit --audit-level=high
 
+  sca-frontend-retirejs:
+    name: SCA - Frontend (Retire.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        run: npm install
+      - name: Retire.js scan (gagal bila High/Critical)
+        run: npx retire --severity high
+
   sca-backend:
     name: SCA - Backend (composer audit)
     runs-on: ubuntu-latest
@@ -43,7 +59,7 @@ jobs:
         with:
           php-version: '8.5'
       - name: composer audit
-        run: composer audit
+        run: composer audit --locked
 
   sast:
     name: SAST (Semgrep - OWASP)
