@@ -105,9 +105,21 @@ services:
 
 networks:
   edge_net:
+    ipam:
+      config:
+        - subnet: 172.20.1.0/24
   app_net:
+    ipam:
+      config:
+        - subnet: 172.20.2.0/24
   db_net:
+    ipam:
+      config:
+        - subnet: 172.20.3.0/24
   mon_net:
+    ipam:
+      config:
+        - subnet: 172.20.4.0/24
 
 volumes:
   db_data:
