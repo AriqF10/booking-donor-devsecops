@@ -70,3 +70,48 @@ jobs:
         run: pip install semgrep
       - name: Semgrep scan (gagal bila ada temuan)
         run: semgrep scan --config p/owasp-top-ten --config p/php --config p/javascript --error
+
+  iac-scan:
+    name: IaC Scan (KICS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: KICS scan Dockerfile & docker-compose (gagal bila High)
+        run: |
+          mkdir -p kics-results && chmod 777 kics-results
+          docker run --rm -v "${{ github.workspace }}:/path" \
+            checkmarx/kics@sha256:49ccc54b6ae7f5d5fc95e96f8f95c18c57f3bba047ab611a03d80792bdff6757 \
+            scan -p /path -o /path/kics-results \
+            --type Dockerfile,DockerCompose \
+            --report-formats json \
+            --fail-on high --ci
+      - name: Simpan laporan KICS
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: kics-results
+          path: kics-results/
+
+  container-scan:
+    name: Container Scan (Trivy)
+    runs-on: ubuntu-latest
+    env:
+      TRIVY_VERSION: "0.76.2"
+      TRIVY_SHA256: "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install Trivy (verifikasi checksum)
+        run: |
+          curl -sSL -o trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  trivy.tgz" | sha256sum -c -
+          tar -xzf trivy.tgz trivy
+          sudo mv trivy /usr/local/bin/trivy
+      - name: Build image aplikasi
+        run: |
+          docker build -t donorly-backend:ci ./backend
+          docker build -t donorly-frontend:ci ./frontend
+      - name: Trivy scan backend (gagal bila High/Critical)
+        run: trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 donorly-backend:ci
+      - name: Trivy scan frontend (gagal bila High/Critical)
+        if: always()
+        run: trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 donorly-frontend:ci
