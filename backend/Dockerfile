@@ -11,5 +11,9 @@ WORKDIR /app
 COPY . /app
 RUN composer install --no-dev --no-interaction --optimize-autoloader
 
+# Jalanin sebagai pengguna non-root (least privilege)
+RUN adduser -D -u 1000 appuser && chown -R appuser:appuser /app
+USER appuser
+
 EXPOSE 8080
 CMD ["php", "spark", "serve", "--host", "0.0.0.0", "--port", "8080"]
