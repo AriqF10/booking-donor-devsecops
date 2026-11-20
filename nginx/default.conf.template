@@ -1,12 +1,12 @@
 # Tolak request dengan Host yang tidak dikenal (allowlist)
 server {
-    listen 80 default_server;
+    listen ${PORT} default_server;
     server_name _;
     return 444;
 }
 
 server {
-    listen 80;
+    listen ${PORT};
     server_name localhost 127.0.0.1;
 
     # /api diteruskan ke backend
