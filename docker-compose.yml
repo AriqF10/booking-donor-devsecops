@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:16-alpine
+    security_opt: ["no-new-privileges:true"]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -11,6 +12,7 @@ services:
 
   backend:
     build: ./backend
+    security_opt: ["no-new-privileges:true"]
     environment:
       CI_ENVIRONMENT: development
       app.baseURL: http://localhost/
@@ -28,6 +30,7 @@ services:
 
   frontend:
     build: ./frontend
+    security_opt: ["no-new-privileges:true"]
     environment:
       NEXT_PUBLIC_API_BASE_URL: /api
     depends_on: [backend]
@@ -35,8 +38,9 @@ services:
 
   nginx:
     image: owasp/modsecurity-crs:nginx-alpine
+    security_opt: ["no-new-privileges:true"]
     ports:
-      - "80:8080"
+      - "127.0.0.1:80:8080"
     environment:
       PORT: "8080"
       MODSEC_RULE_ENGINE: "On"
@@ -50,14 +54,22 @@ services:
 
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:v0.49.1
-    privileged: true
     devices:
       - /dev/kmsg
     volumes:
+      # RISIKO DITERIMA: cAdvisor perlu membaca filesystem, cgroup (/sys), dan data
+      # Docker milik host untuk mengukur pemakaian resource tiap container.
+      # Mitigasi: mode privileged dicabut (least privilege), semua mount read-only,
+      # no-new-privileges, hanya di mon_net, tidak ada port yang dipublikasikan.
+      # kics-scan ignore-line
       - /:/rootfs:ro
+      # kics-scan ignore-line
       - /var/run:/var/run:ro
+      # kics-scan ignore-line
       - /sys:/sys:ro
+      # kics-scan ignore-line
       - /var/lib/docker/:/var/lib/docker:ro
+    security_opt: ["no-new-privileges:true"]
     networks: [mon_net]
 
   prometheus:
@@ -65,19 +77,21 @@ services:
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
-      - "9090:9090"
-    depends_on: [cadvisor]
+      - "127.0.0.1:9090:9090"
+    security_opt: ["no-new-privileges:true"]
+    depends_on: [cadvisor, node-exporter]
     networks: [mon_net]
 
   grafana:
     image: grafana/grafana:11.2.0
     ports:
-      - "3001:3000"
+      - "127.0.0.1:3001:3000"
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
     volumes:
       - grafana_data:/var/lib/grafana
+    security_opt: ["no-new-privileges:true"]
     depends_on: [prometheus]
     networks: [mon_net]
 
@@ -89,15 +103,20 @@ services:
       - '--path.rootfs=/host/root'
       - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
     volumes:
+      # RISIKO DITERIMA: node-exporter perlu membaca proc, sys, dan filesystem root host
+      # untuk mengumpulkan metrik host secara akurat.
+      # kics-scan ignore-line
       - /proc:/host/proc:ro
+      # kics-scan ignore-line
       - /sys:/host/sys:ro
+      # kics-scan ignore-line
       - /:/host/root:ro
+    security_opt: ["no-new-privileges:true"]
     networks: [mon_net]
 
   loki:
     image: grafana/loki:3.1.1
-    ports:
-      - "3100:3100"
+    security_opt: ["no-new-privileges:true"]
     networks: [mon_net]
 
   promtail:
@@ -105,7 +124,11 @@ services:
     command: -config.file=/etc/promtail/config.yml
     volumes:
       - ./promtail/promtail-config.yml:/etc/promtail/config.yml:ro
+      # RISIKO DITERIMA: Promtail memerlukan akses read-only ke Docker socket
+      # untuk menemukan dan membaca log container secara dinamis.
+      # kics-scan ignore-line
       - /var/run/docker.sock:/var/run/docker.sock:ro
+    security_opt: ["no-new-privileges:true"]
     depends_on: [loki]
     networks: [mon_net]
 
