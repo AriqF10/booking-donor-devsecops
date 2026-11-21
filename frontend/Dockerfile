@@ -1,6 +1,5 @@
 FROM node:24-alpine
-RUN apk upgrade --no-cache
-RUN npm install -g npm@11.21.3
+RUN apk upgrade --no-cache && npm install -g npm@11.21.3
 WORKDIR /app
 COPY package*.json ./
 RUN npm install

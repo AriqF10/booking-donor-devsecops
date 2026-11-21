@@ -56,11 +56,11 @@ services:
     image: gcr.io/cadvisor/cadvisor:v0.49.1
     devices:
       - /dev/kmsg
+    # RISIKO DITERIMA: cAdvisor perlu membaca filesystem, cgroup (/sys), dan data
+    # Docker milik host untuk mengukur pemakaian resource tiap container.
+    # Mitigasi: mode privileged dicabut (least privilege), semua mount read-only,
+    # no-new-privileges, hanya di mon_net, tidak ada port yang dipublikasikan.
     volumes:
-      # RISIKO DITERIMA: cAdvisor perlu membaca filesystem, cgroup (/sys), dan data
-      # Docker milik host untuk mengukur pemakaian resource tiap container.
-      # Mitigasi: mode privileged dicabut (least privilege), semua mount read-only,
-      # no-new-privileges, hanya di mon_net, tidak ada port yang dipublikasikan.
       # kics-scan ignore-line
       - /:/rootfs:ro
       # kics-scan ignore-line
@@ -102,9 +102,10 @@ services:
       - '--path.sysfs=/host/sys'
       - '--path.rootfs=/host/root'
       - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    # RISIKO DITERIMA: node-exporter wajib membaca /proc, /sys, dan / milik host
+    # agar metrik CPU/memori/disk akurat. Mitigasi: read-only, hanya di mon_net,
+    # tidak ada port yang dipublikasikan.
     volumes:
-      # RISIKO DITERIMA: node-exporter perlu membaca proc, sys, dan filesystem root host
-      # untuk mengumpulkan metrik host secara akurat.
       # kics-scan ignore-line
       - /proc:/host/proc:ro
       # kics-scan ignore-line
@@ -122,10 +123,11 @@ services:
   promtail:
     image: grafana/promtail:3.1.1
     command: -config.file=/etc/promtail/config.yml
+    # RISIKO DITERIMA: promtail membutuhkan Docker socket untuk menemukan container
+    # dan memberi label nama pada log. Mitigasi: read-only, hanya di mon_net,
+    # tidak ada port yang dipublikasikan.
     volumes:
       - ./promtail/promtail-config.yml:/etc/promtail/config.yml:ro
-      # RISIKO DITERIMA: Promtail memerlukan akses read-only ke Docker socket
-      # untuk menemukan dan membaca log container secara dinamis.
       # kics-scan ignore-line
       - /var/run/docker.sock:/var/run/docker.sock:ro
     security_opt: ["no-new-privileges:true"]
