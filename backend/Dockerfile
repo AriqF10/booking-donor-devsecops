@@ -1,4 +1,5 @@
 FROM php:8.3-cli-alpine
+RUN apk upgrade --no-cache
 
 # Ekstensi yang dibutuhkan CodeIgniter 4 + PostgreSQL
 RUN apk add --no-cache postgresql-dev icu-dev oniguruma-dev \
