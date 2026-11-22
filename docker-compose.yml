@@ -5,6 +5,7 @@ services:
     # CIS 5.3: buang semua capability, tambahkan hanya yang dibutuhkan entrypoint
     # postgres (mengatur kepemilikan folder data lalu pindah ke user postgres).
     cap_drop: [ALL]
+    # kics-scan ignore-line
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     environment:
       POSTGRES_USER: postgres
@@ -16,7 +17,10 @@ services:
       timeout: 5s
       retries: 5
     networks: [db_net]
+    # INFO KICS "Shared Volumes": false positive, volume db_data hanya dipakai
+    # oleh service db (tidak dibagi ke container lain).
     volumes:
+      # kics-scan ignore-line
       - db_data:/var/lib/postgresql/data
 
   backend:
@@ -63,14 +67,14 @@ services:
 
   nginx:
     image: owasp/modsecurity-crs:nginx-alpine
-    security_opt: ["no-new-privileges:true"]
-    cap_drop: [ALL]
     # RISIKO DITERIMA (KICS "Privileged Ports Mapped"): port 80 di host adalah port
     # HTTP standar dan satu-satunya pintu masuk aplikasi. Di dalam container, nginx
     # berjalan non-root di port 8080 tanpa capability apa pun (CIS 5.7 terpenuhi
     # di sisi container), dan hanya terikat ke 127.0.0.1 (CIS 5.13).
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    # kics-scan ignore-line
     ports:
-      # kics-scan ignore-line
       - "127.0.0.1:80:8080"
     environment:
       PORT: "8080"
@@ -140,7 +144,10 @@ services:
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+    # INFO KICS "Shared Volumes": false positive, volume grafana_data hanya
+    # dipakai oleh service grafana (tidak dibagi ke container lain).
     volumes:
+      # kics-scan ignore-line
       - grafana_data:/var/lib/grafana
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
