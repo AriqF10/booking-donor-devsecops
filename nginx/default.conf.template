@@ -9,6 +9,20 @@ server {
     listen ${PORT};
     server_name localhost 127.0.0.1;
 
+    # Sembunyikan informasi versi dan teknologi server
+    server_tokens off;
+    more_clear_headers Server;
+    proxy_hide_header X-Powered-By;
+
+    # Security header (always = ikut dikirim juga pada respons error)
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+    add_header Cross-Origin-Opener-Policy "same-origin" always;
+    add_header Cross-Origin-Resource-Policy "same-origin" always;
+    add_header Cross-Origin-Embedder-Policy "require-corp" always;
+
     # Endpoint healthcheck untuk Docker (tidak dicatat di access log)
     location = /healthz {
         access_log off;
