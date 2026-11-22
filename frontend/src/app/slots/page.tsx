@@ -71,7 +71,10 @@ export default function SlotsPage() {
                       <div className="mt-3 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-[#F0EBE3]">
                         <div
                           className="h-full rounded-full bg-[#9D1C3B]"
-                          style={{ width: `${persen}%` }}
+                          ref={(el) => {
+                            // Diatur lewat JavaScript, bukan atribut style, agar lolos CSP style-src
+                            if (el) el.style.width = `${persen}%`;
+                          }}
                         />
                       </div>
                     </div>

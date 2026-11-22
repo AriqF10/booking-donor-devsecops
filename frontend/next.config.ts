@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Build mandiri untuk image produksi: cukup node + hasil build, tanpa npm
+  output: "standalone",
+  // Jangan kirim header "X-Powered-By: Next.js"
+  poweredByHeader: false,
   devIndicators: {
     position: "bottom-right",
   },
