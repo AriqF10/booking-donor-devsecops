@@ -2,6 +2,7 @@
 
 namespace Config;
 
+use App\Filters\AdminOnly;
 use App\Filters\JwtAuth;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
@@ -36,6 +37,7 @@ class Filters extends BaseFilters
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
         'jwtauth'       => JwtAuth::class,
+        'adminonly'     => AdminOnly::class,
     ];
 
     /**

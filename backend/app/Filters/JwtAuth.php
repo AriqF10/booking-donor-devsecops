@@ -11,6 +11,11 @@ use Throwable;
 
 /**
  * Wajib login: memeriksa header "Authorization: Bearer <token>".
+ *
+ * Role dan identitas user di-refresh dari database setiap request, bukan
+ * dipercaya dari klaim JWT. Ini menutup risiko eskalasi hak akses kalau
+ * admin di-demote tapi tokennya masih berlaku, dan menghindari ketergantungan
+ * terhadap integritas klaim role di sisi klien.
  */
 class JwtAuth implements FilterInterface
 {
@@ -28,10 +33,21 @@ class JwtAuth implements FilterInterface
             return $this->unauthorized('Token tidak valid atau sudah kedaluwarsa');
         }
 
+        $user = db_connect()
+            ->table('users')
+            ->select('id, name, email, role')
+            ->where('id', (int) $payload->sub)
+            ->get()->getRowArray();
+
+        if ($user === null) {
+            return $this->unauthorized('Akun tidak lagi tersedia');
+        }
+
         CurrentUser::set([
-            'id'   => (int) $payload->sub,
-            'name' => $payload->name,
-            'role' => $payload->role,
+            'id'    => (int) $user['id'],
+            'name'  => $user['name'],
+            'email' => $user['email'],
+            'role'  => $user['role'],
         ]);
     }
 
