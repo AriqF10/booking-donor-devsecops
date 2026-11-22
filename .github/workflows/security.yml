@@ -115,3 +115,46 @@ jobs:
       - name: Trivy scan frontend (gagal bila High/Critical)
         if: always()
         run: trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 donorly-frontend:ci
+
+  dast-zap:
+    name: DAST (OWASP ZAP Baseline)
+    runs-on: ubuntu-latest
+    env:
+      FAIL_RISK: "2"   # 3=High, 2=Medium, 1=Low
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Buat secret sementara khusus CI (acak, tidak disimpan)
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+            echo "GRAFANA_PASSWORD=$(openssl rand -hex 16)"
+          } > .env
+      - name: Jalankan aplikasi dan tunggu sampai healthy
+        run: docker compose up -d --build --wait --wait-timeout 300 db backend frontend nginx
+      - name: Migrasi dan seed database
+        run: |
+          docker compose exec -T backend php spark migrate --all
+          docker compose exec -T backend php spark db:seed DatabaseSeeder
+      - name: ZAP baseline scan
+        run: |
+          mkdir -p zap-report && chmod 777 zap-report
+          docker run --rm --network host \
+            -v "${{ github.workspace }}/zap-report:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af \
+            zap-baseline.py -t http://localhost -J zap-report.json -r zap-report.html -I
+      - name: Gate DAST (gagal bila ada alert >= FAIL_RISK)
+        run: |
+          jq -r '.site[].alerts[] | "[\(.riskdesc)] \(.name)"' zap-report/zap-report.json
+          n=$(jq --arg r "$FAIL_RISK" '[.site[].alerts[] | select((.riskcode|tonumber) >= ($r|tonumber))] | length' zap-report/zap-report.json)
+          echo "Jumlah alert di atas ambang: $n"
+          test "$n" -eq 0
+      - name: Simpan laporan ZAP
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: zap-report
+          path: zap-report/
+      - name: Tampilkan log container bila gagal
+        if: failure()
+        run: docker compose logs --tail 50
