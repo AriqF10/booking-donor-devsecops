@@ -9,6 +9,9 @@ use CodeIgniter\Database\Seeder;
  *   admin@donor.test / Admin123!
  *   budi@donor.test  / User123!
  *   siti@donor.test  / User123!
+ *
+ * Password di-hash dengan bcrypt via password_hash() — otomatis salted
+ * dan cost-adaptif.
  */
 class DatabaseSeeder extends Seeder
 {
@@ -20,10 +23,12 @@ class DatabaseSeeder extends Seeder
         $this->db->table('slots')->emptyTable();
         $this->db->table('users')->emptyTable();
 
+        $hash = static fn (string $plain): string => password_hash($plain, PASSWORD_DEFAULT);
+
         $this->db->table('users')->insertBatch([
-            ['name' => 'Admin PMI', 'email' => 'admin@donor.test', 'password' => md5('Admin123!'), 'role' => 'admin', 'created_at' => $now],
-            ['name' => 'Budi',      'email' => 'budi@donor.test',  'password' => md5('User123!'),  'role' => 'user',  'created_at' => $now],
-            ['name' => 'Siti',      'email' => 'siti@donor.test',  'password' => md5('User123!'),  'role' => 'user',  'created_at' => $now],
+            ['name' => 'Admin PMI', 'email' => 'admin@donor.test', 'password' => $hash('Admin123!'), 'role' => 'admin', 'created_at' => $now],
+            ['name' => 'Budi',      'email' => 'budi@donor.test',  'password' => $hash('User123!'),  'role' => 'user',  'created_at' => $now],
+            ['name' => 'Siti',      'email' => 'siti@donor.test',  'password' => $hash('User123!'),  'role' => 'user',  'created_at' => $now],
         ]);
 
         $day = static fn (int $n): string => date('Y-m-d', strtotime("+{$n} days"));
