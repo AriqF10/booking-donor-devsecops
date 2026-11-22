@@ -9,6 +9,13 @@ server {
     listen ${PORT};
     server_name localhost 127.0.0.1;
 
+    # Endpoint healthcheck untuk Docker (tidak dicatat di access log)
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "OK";
+    }
+
     # /api diteruskan ke backend
     location /api/ {
         proxy_pass http://backend:8080;

@@ -2,10 +2,19 @@ services:
   db:
     image: postgres:16-alpine
     security_opt: ["no-new-privileges:true"]
+    # CIS 5.3: buang semua capability, tambahkan hanya yang dibutuhkan entrypoint
+    # postgres (mengatur kepemilikan folder data lalu pindah ke user postgres).
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: donorly
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d donorly"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks: [db_net]
     volumes:
       - db_data:/var/lib/postgresql/data
@@ -13,6 +22,7 @@ services:
   backend:
     build: ./backend
     security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     environment:
       CI_ENVIRONMENT: development
       app.baseURL: http://localhost/
@@ -25,21 +35,42 @@ services:
       database.default.charset: utf8
       JWT_SECRET: ${JWT_SECRET}
       JWT_TTL: "7200"
-    depends_on: [db]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      db:
+        condition: service_healthy
     networks: [app_net, db_net]
 
   frontend:
     build: ./frontend
     security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     environment:
       NEXT_PUBLIC_API_BASE_URL: /api
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     depends_on: [backend]
     networks: [app_net]
 
   nginx:
     image: owasp/modsecurity-crs:nginx-alpine
     security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    # RISIKO DITERIMA (KICS "Privileged Ports Mapped"): port 80 di host adalah port
+    # HTTP standar dan satu-satunya pintu masuk aplikasi. Di dalam container, nginx
+    # berjalan non-root di port 8080 tanpa capability apa pun (CIS 5.7 terpenuhi
+    # di sisi container), dan hanya terikat ke 127.0.0.1 (CIS 5.13).
     ports:
+      # kics-scan ignore-line
       - "127.0.0.1:80:8080"
     environment:
       PORT: "8080"
@@ -49,17 +80,25 @@ services:
     volumes:
       - ./nginx/default.conf.template:/etc/nginx/templates/conf.d/default.conf.template:ro
       - ./nginx/waf/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:/etc/modsecurity.d/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     depends_on: [frontend, backend]
     networks: [edge_net, app_net]
 
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:v0.49.1
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     devices:
       - /dev/kmsg
     # RISIKO DITERIMA: cAdvisor perlu membaca filesystem, cgroup (/sys), dan data
     # Docker milik host untuk mengukur pemakaian resource tiap container.
-    # Mitigasi: mode privileged dicabut (least privilege), semua mount read-only,
-    # no-new-privileges, hanya di mon_net, tidak ada port yang dipublikasikan.
+    # Mitigasi: mode privileged dicabut (least privilege), semua capability dibuang,
+    # semua mount read-only, no-new-privileges, hanya di mon_net, tanpa port publik.
     volumes:
       # kics-scan ignore-line
       - /:/rootfs:ro
@@ -69,21 +108,33 @@ services:
       - /sys:/sys:ro
       # kics-scan ignore-line
       - /var/lib/docker/:/var/lib/docker:ro
-    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     networks: [mon_net]
 
   prometheus:
     image: prom/prometheus:v2.54.1
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
       - "127.0.0.1:9090:9090"
-    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/healthy"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     depends_on: [cadvisor, node-exporter]
     networks: [mon_net]
 
   grafana:
     image: grafana/grafana:11.2.0
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     ports:
       - "127.0.0.1:3001:3000"
     environment:
@@ -91,20 +142,27 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
     volumes:
       - grafana_data:/var/lib/grafana
-    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     depends_on: [prometheus]
     networks: [mon_net]
 
   node-exporter:
     image: prom/node-exporter:v1.8.2
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     command:
       - '--path.procfs=/host/proc'
       - '--path.sysfs=/host/sys'
       - '--path.rootfs=/host/root'
       - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
     # RISIKO DITERIMA: node-exporter wajib membaca /proc, /sys, dan / milik host
-    # agar metrik CPU/memori/disk akurat. Mitigasi: read-only, hanya di mon_net,
-    # tidak ada port yang dipublikasikan.
+    # agar metrik CPU/memori/disk akurat. Mitigasi: read-only, tanpa capability,
+    # hanya di mon_net, tidak ada port yang dipublikasikan.
     volumes:
       # kics-scan ignore-line
       - /proc:/host/proc:ro
@@ -112,25 +170,42 @@ services:
       - /sys:/host/sys:ro
       # kics-scan ignore-line
       - /:/host/root:ro
-    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9100/metrics"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     networks: [mon_net]
 
   loki:
     image: grafana/loki:3.1.1
     security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3100/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     networks: [mon_net]
 
   promtail:
     image: grafana/promtail:3.1.1
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     command: -config.file=/etc/promtail/config.yml
     # RISIKO DITERIMA: promtail membutuhkan Docker socket untuk menemukan container
-    # dan memberi label nama pada log. Mitigasi: read-only, hanya di mon_net,
-    # tidak ada port yang dipublikasikan.
+    # dan memberi label nama pada log. Mitigasi: read-only, tanpa capability,
+    # hanya di mon_net, tidak ada port yang dipublikasikan.
     volumes:
       - ./promtail/promtail-config.yml:/etc/promtail/config.yml:ro
       # kics-scan ignore-line
       - /var/run/docker.sock:/var/run/docker.sock:ro
-    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9080/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     depends_on: [loki]
     networks: [mon_net]
 
