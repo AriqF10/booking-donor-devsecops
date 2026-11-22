@@ -12,7 +12,7 @@
     "require": {
         "php": "^8.2",
         "codeigniter4/framework": "^4.7",
-        "firebase/php-jwt": "5.5.1"
+        "firebase/php-jwt": "^6.11"
     },
     "require-dev": {
         "fakerphp/faker": "^1.9",
@@ -39,7 +39,9 @@
         "sort-packages": true,
         "policy": {
             "advisories": {
-                "ignore-id": ["PKSA-y2cr-5h3j-g3ys", "PKSA-2kqm-ps5x-s4f5"]
+                "ignore": {
+                    "PKSA-y2cr-5h3j-g3ys": "CVE-2025-45769 (low, weak encryption) affects firebase/php-jwt <7.0.0. Upstream v7 belum dirilis. Dampak terbatas: aplikasi hanya pakai HS256 + secret >= 256 bit via env('JWT_SECRET'). Pantau rilis v7 dan tinjau ulang."
+                }
             }
         }
     },

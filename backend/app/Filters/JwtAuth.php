@@ -7,6 +7,7 @@ use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Firebase\JWT\JWT;
+use Firebase\JWT\Key;
 use Throwable;
 
 /**
@@ -28,7 +29,7 @@ class JwtAuth implements FilterInterface
         }
 
         try {
-            $payload = JWT::decode($m[1], env('JWT_SECRET'), ['HS256']);
+            $payload = JWT::decode($m[1], new Key(env('JWT_SECRET'), 'HS256'));
         } catch (Throwable $e) {
             return $this->unauthorized('Token tidak valid atau sudah kedaluwarsa');
         }
