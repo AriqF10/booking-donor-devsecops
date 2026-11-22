@@ -9,7 +9,7 @@ server {
     listen ${PORT};
     server_name localhost 127.0.0.1;
 
-    # Sembunyikan informasi versi dan teknologi server
+    # Sembunyiin informasi versi dan teknologi server
     server_tokens off;
     more_clear_headers Server;
     proxy_hide_header X-Powered-By;
