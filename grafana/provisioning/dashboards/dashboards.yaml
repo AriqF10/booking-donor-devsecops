@@ -1,0 +1,9 @@
+# Dashboard sebagai kode: setiap file JSON di folder json/ dimuat otomatis.
+apiVersion: 1
+providers:
+  - name: donorly
+    folder: Donorly
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/provisioning/dashboards/json

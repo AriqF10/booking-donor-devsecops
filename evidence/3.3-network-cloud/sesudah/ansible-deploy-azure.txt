@@ -1,0 +1,110 @@
+ariq@LAPTOP-90NM0QAD:/mnt/c/Users/Ariq/booking-donor-devsecops$ ansible-playbook -i ansible/inventory-azure.ini ansible/deploy.yml --ask-vault-pass -e seed_demo=true
+Vault password:
+
+PLAY [Siapkan kode, konfigurasi, dan HTTPS di server] ******************************************************************
+
+TASK [Pastikan variabel wajib sudah diisi di inventory] ****************************************************************
+ok: [azure] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [Pin kunci host GitHub] *******************************************************************************************
+ok: [azure]
+
+TASK [Buat deploy key khusus server (sekali saja)] *********************************************************************
+ok: [azure]
+
+TASK [Baca public key deploy] ******************************************************************************************
+ok: [azure]
+
+TASK [Uji akses read-only ke repo] *************************************************************************************
+ok: [azure]
+
+TASK [Berhenti dan minta deploy key didaftarkan di GitHub] *************************************************************
+skipping: [azure]
+
+TASK [Ambil kode versi main] *******************************************************************************************
+changed: [azure]
+
+TASK [Tulis .env dari vault (hanya bisa dibaca pemilik)] ***************************************************************
+changed: [azure]
+
+TASK [Arahkan domain aplikasi ke loopback untuk smoke test lokal] ******************************************************
+changed: [azure]
+
+TASK [Pasang certbot] **************************************************************************************************
+changed: [azure]
+
+TASK [Cek apakah sertifikat sudah ada] *********************************************************************************
+ok: [azure]
+
+TASK [Bebaskan port 80 untuk verifikasi Let's Encrypt (jika nginx sudah jalan)] ****************************************
+changed: [azure]
+
+TASK [Terbitkan sertifikat Let's Encrypt] ******************************************************************************
+changed: [azure]
+
+TASK [Cari UID/GID user nginx di dalam image WAF] **********************************************************************
+ok: [azure]
+
+TASK [Simpan GID nginx] ************************************************************************************************
+ok: [azure]
+
+TASK [Pasang hook certbot (salin sertifikat, stop/start nginx saat perpanjang)] ****************************************
+changed: [azure] => (item=deploy)
+changed: [azure] => (item=pre)
+changed: [azure] => (item=post)
+
+TASK [Salin sertifikat ke folder nginx (pertama kali)] *****************************************************************
+changed: [azure]
+
+TASK [Perpanjangan sertifikat otomatis (timer systemd certbot)] ********************************************************
+ok: [azure]
+
+TASK [Cek apakah aplikasi sudah pernah berjalan] ***********************************************************************
+ok: [azure]
+
+TASK [Tentukan mode deploy] ********************************************************************************************
+ok: [azure]
+
+TASK [Ambil hash commit sebagai versi] *********************************************************************************
+ok: [azure]
+
+TASK [Build image aplikasi] ********************************************************************************************
+changed: [azure]
+
+TASK [Jalankan semua service dan tunggu healthcheck] *******************************************************************
+changed: [azure]
+
+TASK [Migrasi database] ************************************************************************************************
+changed: [azure]
+
+TASK [Isi data demo (hanya jika -e seed_demo=true)] ********************************************************************
+changed: [azure]
+
+TASK [Buat hash bcrypt password admin dari vault] **********************************************************************
+ok: [azure]
+
+TASK [Ganti password admin demo] ***************************************************************************************
+changed: [azure]
+
+TASK [Smoke test bootstrap] ********************************************************************************************
+ok: [azure] => (item={'path': '/healthz', 'status': 200})
+ok: [azure] => (item={'path': '/login', 'status': 200})
+ok: [azure] => (item={'path': '/api/slots', 'status': 401})
+
+TASK [Bootstrap selesai] ***********************************************************************************************
+ok: [azure] => {
+    "msg": "Donorly versi 414dcd6 berjalan di https://20-2-193-63.sslip.io"
+}
+
+TASK [Lewati release.yml jika barusan bootstrap] ***********************************************************************
+ok: [azure]
+
+PLAY [Rilis Donorly dengan automated rollback] *************************************************************************
+
+TASK [Lewati rilis jika server baru saja di-bootstrap] *****************************************************************
+
+PLAY RECAP *************************************************************************************************************
+azure                      : ok=29   changed=13   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0

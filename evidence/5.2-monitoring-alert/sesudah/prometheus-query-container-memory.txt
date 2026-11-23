@@ -1,0 +1,96 @@
+{__name__="container_memory_usage_bytes", id="/", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/01-docker", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/docker", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/init.scope", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/kubepods", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/podruntime", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/apt-daily-upgrade.service", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/console-getty.service", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/cron.service", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/dbus.service", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/packagekit.service", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/polkit.service", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/redis-server.service", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/rsyslog.service", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/snapd.socket", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/system-getty.slice", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/system-getty.slice/getty@tty1.service", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/system-modprobe.slice", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/systemd-journald.service", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/systemd-logind.service", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/systemd-resolved.service", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/systemd-timesyncd.service", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/systemd-udevd.service", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/unattended-upgrades.service", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/system.slice/wsl-pro.service", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/systemreserved", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/user.slice", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/user.slice/user-0.slice", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/user.slice/user-0.slice/session-3.scope", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/user.slice/user-0.slice/user@0.service", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/user.slice/user-0.slice/user@0.service/app.slice", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/user.slice/user-0.slice/user@0.service/app.slice/dbus.socket", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/user.slice/user-0.slice/user@0.service/app.slice/gpg-agent-ssh.socket", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/user.slice/user-0.slice/user@0.service/init.scope", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/user.slice/user-1000.slice", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/user.slice/user-1000.slice/session-1.scope", instance="cadvisor:8080", job="cadvisor"}
+{__name__="container_memory_usage_bytes", id="/user.slice/user-1000.slice/user@1000.service", instance="cadvisor:8080", job="cadvisor"}
+
+container_memory_usage_bytes{id="/", instance="cadvisor:8080", job="cadvisor"}
+5110214656
+
+container_memory_usage_bytes{id="/01-docker", instance="cadvisor:8080", job="cadvisor"}
+1861750784
+
+container_memory_usage_bytes{id="/docker", instance="cadvisor:8080", job="cadvisor"}
+821387264
+
+container_memory_usage_bytes{id="/init.scope", instance="cadvisor:8080", job="cadvisor"}
+323932160
+
+container_memory_usage_bytes{id="/kubepods", instance="cadvisor:8080", job="cadvisor"}
+0
+
+container_memory_usage_bytes{id="/podruntime", instance="cadvisor:8080", job="cadvisor"}
+0
+
+container_memory_usage_bytes{id="/system.slice", instance="cadvisor:8080", job="cadvisor"}
+844804096
+
+container_memory_usage_bytes{id="/system.slice/console-getty.service", instance="cadvisor:8080", job="cadvisor"}
+233472
+
+container_memory_usage_bytes{id="/system.slice/cron.service", instance="cadvisor:8080", job="cadvisor"}
+438272
+
+container_memory_usage_bytes{id="/system.slice/dbus.service", instance="cadvisor:8080", job="cadvisor"}
+2789376
+
+container_memory_usage_bytes{id="/system.slice/redis-server.service", instance="cadvisor:8080", job="cadvisor"}
+8404992
+
+container_memory_usage_bytes{id="/system.slice/rsyslog.service", instance="cadvisor:8080", job="cadvisor"}
+3059712
+
+container_memory_usage_bytes{id="/system.slice/snapd.socket", instance="cadvisor:8080", job="cadvisor"}
+4096
+
+container_memory_usage_bytes{id="/system.slice/system-getty.slice", instance="cadvisor:8080", job="cadvisor"}
+311296
+
+container_memory_usage_bytes{id="/system.slice/system-getty.slice/getty@tty1.service", instance="cadvisor:8080", job="cadvisor"}
+274432
+
+container_memory_usage_bytes{id="/system.slice/system-modprobe.slice", instance="cadvisor:8080", job="cadvisor"}
+225280
+
+container_memory_usage_bytes{id="/system.slice/systemd-journald.service", instance="cadvisor:8080", job="cadvisor"}
+1449984
+
+container_memory_usage_bytes{id="/system.slice/systemd-logind.service", instance="cadvisor:8080", job="cadvisor"}
+1855488
+
+container_memory_usage_bytes{id="/system.slice/systemd-resolved.service", instance="cadvisor:8080", job="cadvisor"}
+2600960
+

@@ -10,7 +10,7 @@
 #
 # Jalankan:
 #   cd C:\Users\mrafi\Desktop\DevOps\donor\booking-donor-devsecops
-#   pwsh evidence\after\test-hardening.ps1
+#   pwsh evidence\2.1-sast\sesudah\test-hardening.ps1
 #
 # Hasil diringkas di akhir. Exit code 0 = semua lulus, 1 = ada yang gagal.
 

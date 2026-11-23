@@ -1,0 +1,171 @@
+ariq@LAPTOP-90NM0QAD:/mnt/c/Users/Ariq/booking-donor-devsecops$ ansible-playbook -i ansible/inventory-azure.ini ansible/provision.yml -e allow_reboot=true
+
+PLAY [Provisioning dan hardening server Donorly] ***********************************************************************
+
+TASK [Gathering Facts] *************************************************************************************************
+ok: [azure]
+
+TASK [Pastikan target adalah Ubuntu 22.04] *****************************************************************************
+[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
+[DEPRECATION WARNING]: INJECT_FACTS_AS_VARS default to `True` is deprecated, top-level facts will not be auto injected after the change. This feature will be removed from ansible-core version 2.24.
+Origin: /mnt/c/Users/Ariq/booking-donor-devsecops/ansible/provision.yml:54:13
+
+52       ansible.builtin.assert:
+53         that:
+54           - ansible_distribution == "Ubuntu"
+               ^ column 13
+
+Use `ansible_facts["fact_name"]` (no `ansible_` prefix) instead.
+
+[DEPRECATION WARNING]: INJECT_FACTS_AS_VARS default to `True` is deprecated, top-level facts will not be auto injected after the change. This feature will be removed from ansible-core version 2.24.
+Origin: /mnt/c/Users/Ariq/booking-donor-devsecops/ansible/provision.yml:55:13
+
+53         that:
+54           - ansible_distribution == "Ubuntu"
+55           - ansible_distribution_version == "22.04"
+               ^ column 13
+
+Use `ansible_facts["fact_name"]` (no `ansible_` prefix) instead.
+
+ok: [azure] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [Perbarui daftar paket dan pasang semua pembaruan] ****************************************************************
+changed: [azure]
+
+TASK [Pasang paket dasar] **********************************************************************************************
+changed: [azure]
+
+TASK [Aktifkan pembaruan keamanan otomatis] ****************************************************************************
+ok: [azure]
+
+TASK [Atur zona waktu ke WIB (log dan alert memakai jam lokal)] ********************************************************
+changed: [azure]
+
+TASK [Hardening SSH] ***************************************************************************************************
+changed: [azure]
+
+TASK [Firewall - izinkan SSH dengan pembatasan laju] *******************************************************************
+changed: [azure]
+
+TASK [Firewall - izinkan HTTP dan HTTPS] *******************************************************************************
+changed: [azure] => (item=80)
+changed: [azure] => (item=443)
+
+TASK [Firewall - tolak semua koneksi masuk lainnya lalu aktifkan] ******************************************************
+changed: [azure]
+
+TASK [Fail2ban - blokir IP yang gagal login SSH berulang kali] *********************************************************
+changed: [azure]
+
+TASK [Fail2ban - aktif dan berjalan saat boot] *************************************************************************
+changed: [azure]
+
+TASK [Siapkan folder keyring apt] **************************************************************************************
+ok: [azure]
+
+TASK [Unduh kunci GPG resmi Docker] ************************************************************************************
+changed: [azure]
+
+TASK [Baca fingerprint kunci Docker] ***********************************************************************************
+ok: [azure]
+
+TASK [Verifikasi fingerprint kunci Docker] *****************************************************************************
+ok: [azure] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [Tambahkan repo resmi Docker] *************************************************************************************
+[DEPRECATION WARNING]: INJECT_FACTS_AS_VARS default to `True` is deprecated, top-level facts will not be auto injected after the change. This feature will be removed from ansible-core version 2.24.
+Origin: /mnt/c/Users/Ariq/booking-donor-devsecops/ansible/provision.yml:181:24
+
+179         suites: "{{ ansible_distribution_release }}"
+180         components: stable
+181         architectures: "{{ docker_arch_map[ansible_architecture] }}"
+                           ^ column 24
+
+Use `ansible_facts["fact_name"]` (no `ansible_` prefix) instead.
+
+[DEPRECATION WARNING]: INJECT_FACTS_AS_VARS default to `True` is deprecated, top-level facts will not be auto injected after the change. This feature will be removed from ansible-core version 2.24.
+Origin: /mnt/c/Users/Ariq/booking-donor-devsecops/ansible/provision.yml:179:17
+
+177         types: deb
+178         uris: https://download.docker.com/linux/ubuntu
+179         suites: "{{ ansible_distribution_release }}"
+                    ^ column 17
+
+Use `ansible_facts["fact_name"]` (no `ansible_` prefix) instead.
+
+changed: [azure]
+
+TASK [Pasang Docker Engine dan plugin Compose] *************************************************************************
+changed: [azure]
+
+TASK [Hardening daemon Docker] *****************************************************************************************
+changed: [azure]
+
+TASK [Docker aktif dan berjalan saat boot] *****************************************************************************
+ok: [azure]
+
+TASK [Izinkan user admin menjalankan Docker tanpa sudo] ****************************************************************
+changed: [azure]
+
+TASK [Sambung ulang SSH agar keanggotaan grup docker berlaku] **********************************************************
+
+TASK [Cek apakah swapfile sudah ada] ***********************************************************************************
+ok: [azure]
+
+TASK [Buat dan aktifkan swapfile] **************************************************************************************
+changed: [azure] => (item=fallocate -l 2048M /swapfile)
+changed: [azure] => (item=chmod 600 /swapfile)
+changed: [azure] => (item=mkswap /swapfile)
+changed: [azure] => (item=swapon /swapfile)
+
+TASK [Aktifkan swap setiap boot] ***************************************************************************************
+changed: [azure]
+
+TASK [Siapkan folder aplikasi] *****************************************************************************************
+changed: [azure]
+
+TASK [Terapkan perubahan yang tertunda (restart ssh/docker/fail2ban)] **************************************************
+
+RUNNING HANDLER [Restart ssh] ******************************************************************************************
+changed: [azure]
+
+RUNNING HANDLER [Restart fail2ban] *************************************************************************************
+changed: [azure]
+
+RUNNING HANDLER [Restart docker] ***************************************************************************************
+changed: [azure]
+
+TASK [Baca konfigurasi SSH yang benar-benar aktif] *********************************************************************
+ok: [azure]
+
+TASK [Verifikasi hardening SSH aktif] **********************************************************************************
+ok: [azure] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [Verifikasi Docker dan Compose] ***********************************************************************************
+ok: [azure]
+
+TASK [Tampilkan ringkasan] *********************************************************************************************
+ok: [azure] => {
+    "msg": "Server siap. Docker Compose version v5.8.0"
+}
+
+TASK [Cek apakah pembaruan kernel butuh reboot] ************************************************************************
+ok: [azure]
+
+TASK [Reboot server (hanya jika diizinkan dengan -e allow_reboot=true)] ************************************************
+changed: [azure]
+
+TASK [Ingatkan bila reboot masih tertunda] *****************************************************************************
+skipping: [azure]
+
+PLAY RECAP *************************************************************************************************************
+azure                      : ok=34   changed=21   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0

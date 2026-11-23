@@ -1,0 +1,6 @@
+# Semgrep (SAST) hanya memindai kode sumber. Folder evidence berisi laporan hasil
+# scan (HTML/JSON/TXT) yang wajar memuat link http:// dan contoh payload serangan.
+:include .gitignore
+evidence/
+node_modules/
+vendor/

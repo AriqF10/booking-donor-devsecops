@@ -1,0 +1,410 @@
+{
+	"kics_version": "v2.2.1",
+	"files_scanned": 3,
+	"lines_scanned": 190,
+	"files_parsed": 3,
+	"lines_parsed": 160,
+	"lines_ignored": 30,
+	"files_failed_to_scan": 0,
+	"queries_total": 69,
+	"queries_failed_to_execute": 0,
+	"queries_failed_to_compute_similarity_id": 0,
+	"scan_id": "console",
+	"severity_counters": {
+		"CRITICAL": 0,
+		"HIGH": 0,
+		"INFO": 2,
+		"LOW": 2,
+		"MEDIUM": 22,
+		"TRACE": 0
+	},
+	"total_counter": 26,
+	"total_bom_resources": 0,
+	"start": "2026-11-21T08:08:25.182610566Z",
+	"end": "2026-11-21T08:08:26.90061259Z",
+	"paths": [
+		"/path"
+	],
+	"queries": [
+		{
+			"query_name": "Container Capabilities Unrestricted",
+			"query_id": "ce76b7d0-9e77-464d-b86f-c5c48e03e22d",
+			"query_url": "https://docs.docker.com/compose/compose-file/compose-file-v3/#cap_add-cap_drop",
+			"severity": "MEDIUM",
+			"platform": "DockerCompose",
+			"cwe": "400",
+			"risk_score": "6.8",
+			"cloud_provider": "COMMON",
+			"category": "Resource Management",
+			"experimental": false,
+			"description": "Some capabilities are not needed in certain (or any) containers. Make sure that you only add capabilities that your container needs. Drop unnecessary capabilities as well.",
+			"description_id": "1ddab108",
+			"files": [
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "d4c1fcf8b3fca9cf271743371eaf7f50c1ffe6569834e5d2723ca2fc91b9b03c",
+					"line": 55,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.cadvisor",
+					"search_line": 55,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "f42c181cd396250e904fea8d8552ee2d447ef63a05e58c20d24ffbec9f95dbd3",
+					"line": 31,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.frontend",
+					"search_line": 31,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "b793d877f5ae54c42572fac9e120b414138209662eb82b0811754029478b67dc",
+					"line": 39,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.nginx",
+					"search_line": 39,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "904f26424875811551e331b26fcd7cac383333848af8e32fa35361c0be06dd10",
+					"line": 13,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.backend",
+					"search_line": 13,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "0b2b3166467f1780402c23c8f681989f298298aebcfbee0b9310f0f742189258",
+					"line": 75,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.prometheus",
+					"search_line": 75,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "85f0fb39ffeee020163724259edb094517c0616f4c0d7bfdad4cfd9d4dcf5c0c",
+					"line": 85,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.grafana",
+					"search_line": 85,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "1777ceb75ef40bb85d7a5055f0f5872ddfac74f11268a53a0a300b9d3515d446",
+					"line": 98,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.node-exporter",
+					"search_line": 98,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "1bcb83633bf5e017c8628e03e9f65c8e554be7b3703734cfe4de8a4e064b2299",
+					"line": 123,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.promtail",
+					"search_line": 123,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "f98d64fa0d7ec73a48c097837af7ed338b10f211269fb2571f39814be280521b",
+					"line": 2,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.db",
+					"search_line": 2,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "b75b1b6e39be9c3e758c92361af9f1f65aa71becc7d52eb4a9fcbf4bae2762a6",
+					"line": 118,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.loki",
+					"search_line": 118,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				}
+			]
+		},
+		{
+			"query_name": "Healthcheck Not Set",
+			"query_id": "698ed579-b239-4f8f-a388-baa4bcb13ef8",
+			"query_url": "https://docs.docker.com/compose/compose-file/compose-file-v3/#healthcheck",
+			"severity": "MEDIUM",
+			"platform": "DockerCompose",
+			"cwe": "703",
+			"risk_score": "5.1",
+			"cloud_provider": "COMMON",
+			"category": "Availability",
+			"experimental": false,
+			"description": "Check containers periodically to see if they are running properly.",
+			"description_id": "449b7c5c",
+			"files": [
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "4a4c3279ceee87a87391370e93ee454671ac6fe937dbf94bb13144bbb96f1356",
+					"line": 55,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.cadvisor",
+					"search_line": 55,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "d418a2c8e1a57e9194ec0a134fd1c1755fd9dc429ad69e52c5d38add8c79289f",
+					"line": 2,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.db",
+					"search_line": 2,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "83e6afd34e476ac4f7c42991d92aeb4c3017359f6b0577017b25a02abfe4dfda",
+					"line": 75,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.prometheus",
+					"search_line": 75,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "b6f38da2ce621fb00066e4ab525e1267d0d10ab8fadf2d8e816e73cea66584f6",
+					"line": 85,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.grafana",
+					"search_line": 85,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "ff18c00c37a84d6d207ac6561b0939d00dda37fe3d29ec18cd66325ecd496d9d",
+					"line": 123,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.promtail",
+					"search_line": 123,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "4e84062fb15e88297e30acfa04565f41ecbc6a6ced4f6ea761e788299fe1d764",
+					"line": 118,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.loki",
+					"search_line": 118,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "c6e86892cee1f66f1f399226ffb039d45bba244700b3aef66160b1fc65aed59e",
+					"line": 98,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.node-exporter",
+					"search_line": 98,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "51ae8506c21d81da237434a558dcc70f27a2f92606cf6d7fe67a573eefacf615",
+					"line": 13,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.backend",
+					"search_line": 13,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "a672c01221b04895e690498baa1ddcc4cbd2859bf5e36495ed904f3a36435bc8",
+					"line": 31,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.frontend",
+					"search_line": 31,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "dcd6cf35b3bbc65282b691ab6644c96bf527de5ba8180d4ae5e340a4368b5247",
+					"line": 39,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.nginx",
+					"search_line": 39,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				}
+			]
+		},
+		{
+			"query_name": "Privileged Ports Mapped In Container",
+			"query_id": "bc2908f3-f73c-40a9-8793-c1b7d5544f79",
+			"query_url": "https://docs.docker.com/compose/compose-file/compose-file-v3/#cap_add-cap_drop",
+			"severity": "MEDIUM",
+			"platform": "DockerCompose",
+			"cwe": "269",
+			"risk_score": "5.2",
+			"cloud_provider": "COMMON",
+			"category": "Networking and Firewall",
+			"experimental": false,
+			"description": "Privileged ports (1 to 1023) should not be mapped. Also you should drop net_bind_service linux capability from the container unless you absolutely need to use priviledged ports.",
+			"description_id": "686dd55f",
+			"files": [
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "aeb09b810cdd694bc1b3c6768f17c1c8d62314bd4c6ddc1eee3a2bdc5ace6f0f",
+					"line": 42,
+					"issue_type": "IncorrectValue",
+					"search_key": "services.nginx.ports",
+					"search_line": 42,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'ports' attribute not set to privileged ports (\u003c1024).",
+					"actual_value": "Docker compose file has 'ports' attribute set to privileged ports (\u003c1024)."
+				}
+			]
+		},
+		{
+			"query_name": "Unpinned Package Version in Apk Add",
+			"query_id": "d3499f6d-1651-41bb-a9a7-de925fea487b",
+			"query_url": "https://docs.docker.com/develop/develop-images/dockerfile_best-practices/",
+			"severity": "MEDIUM",
+			"platform": "Dockerfile",
+			"cwe": "1357",
+			"risk_score": "5.7",
+			"category": "Supply-Chain",
+			"experimental": false,
+			"description": "Package version pinning reduces the range of versions that can be installed, reducing the chances of failure due to unanticipated changes",
+			"description_id": "adb9d5d5",
+			"files": [
+				{
+					"file_name": "../../path/backend/Dockerfile",
+					"similarity_id": "89328766d383868c970374c4c65af0870ab377d670d1e7ab7f1863efeaec18d2",
+					"line": 5,
+					"issue_type": "IncorrectValue",
+					"search_key": "FROM={{php:8.3-cli-alpine}}.{{RUN apk add --no-cache postgresql-dev icu-dev oniguruma-dev     \u0026\u0026 docker-php-ext-install pdo_pgsql pgsql intl mbstring}}",
+					"search_line": -1,
+					"search_value": "",
+					"expected_value": "RUN instruction with 'apk add \u003cpackage\u003e' should use package pinning form 'apk add \u003cpackage\u003e=\u003cversion\u003e'",
+					"actual_value": "RUN instruction apk add --no-cache postgresql-dev icu-dev oniguruma-dev     \u0026\u0026 docker-php-ext-install pdo_pgsql pgsql intl mbstring does not use package pinning form"
+				}
+			]
+		},
+		{
+			"query_name": "Healthcheck Instruction Missing",
+			"query_id": "b03a748a-542d-44f4-bb86-9199ab4fd2d5",
+			"query_url": "https://docs.docker.com/engine/reference/builder/#healthcheck",
+			"severity": "LOW",
+			"platform": "Dockerfile",
+			"cwe": "710",
+			"risk_score": "3.6",
+			"category": "Insecure Configurations",
+			"experimental": false,
+			"description": "Ensure that HEALTHCHECK is being used. The HEALTHCHECK instruction tells Docker how to test a container to check that it is still working",
+			"description_id": "426121ee",
+			"files": [
+				{
+					"file_name": "../../path/frontend/Dockerfile",
+					"similarity_id": "5f95c8c97aeddcad43e960e3c5d7d16e3982c72e3093b20295177bb90d7ddd1a",
+					"line": 1,
+					"issue_type": "MissingAttribute",
+					"search_key": "FROM={{node:24-alpine}}",
+					"search_line": -1,
+					"search_value": "",
+					"expected_value": "Dockerfile should contain instruction 'HEALTHCHECK'",
+					"actual_value": "Dockerfile doesn't contain instruction 'HEALTHCHECK'"
+				},
+				{
+					"file_name": "../../path/backend/Dockerfile",
+					"similarity_id": "4827ba7bd9d8062542757c31381bb80e557238490392b62301226ac5df142ded",
+					"line": 1,
+					"issue_type": "MissingAttribute",
+					"search_key": "FROM={{php:8.3-cli-alpine}}",
+					"search_line": -1,
+					"search_value": "",
+					"expected_value": "Dockerfile should contain instruction 'HEALTHCHECK'",
+					"actual_value": "Dockerfile doesn't contain instruction 'HEALTHCHECK'"
+				}
+			]
+		},
+		{
+			"query_name": "Shared Volumes Between Containers",
+			"query_id": "8c978947-0ff6-485c-b0c2-0bfca6026466",
+			"query_url": "https://docs.docker.com/compose/compose-file/compose-file-v3/#volumes",
+			"severity": "INFO",
+			"platform": "DockerCompose",
+			"cwe": "693",
+			"risk_score": "0.0",
+			"cloud_provider": "COMMON",
+			"category": "Insecure Configurations",
+			"experimental": false,
+			"description": "Volumes shared between containers can cause data corruption or can be used to share malicious files between containers.",
+			"description_id": "574aa3ab",
+			"files": [
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "37f891e74f60a1a83ee701b31588e6a59b53b67207368318862618d5198dc0d4",
+					"line": 11,
+					"issue_type": "IncorrectValue",
+					"search_key": "services.db.volumes",
+					"search_line": 11,
+					"search_value": "created-and-shared",
+					"expected_value": "There shouldn't be volumes created and shared between containers",
+					"actual_value": "Volume db_data created and shared between containers"
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "a0006ab1f9414beca92f6a23ae7a7597f6dd800d62240622e7f2acbe0af005b9",
+					"line": 93,
+					"issue_type": "IncorrectValue",
+					"search_key": "services.grafana.volumes",
+					"search_line": 93,
+					"search_value": "created-and-shared",
+					"expected_value": "There shouldn't be volumes created and shared between containers",
+					"actual_value": "Volume grafana_data created and shared between containers"
+				}
+			]
+		}
+	]
+}

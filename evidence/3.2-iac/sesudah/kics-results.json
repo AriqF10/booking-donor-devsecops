@@ -1,0 +1,78 @@
+{
+	"kics_version": "v2.2.1",
+	"files_scanned": 3,
+	"lines_scanned": 301,
+	"files_parsed": 3,
+	"lines_parsed": 242,
+	"lines_ignored": 59,
+	"files_failed_to_scan": 0,
+	"queries_total": 69,
+	"queries_failed_to_execute": 0,
+	"queries_failed_to_compute_similarity_id": 0,
+	"scan_id": "console",
+	"severity_counters": {
+		"CRITICAL": 0,
+		"HIGH": 0,
+		"INFO": 0,
+		"LOW": 3,
+		"MEDIUM": 0,
+		"TRACE": 0
+	},
+	"total_counter": 3,
+	"total_bom_resources": 0,
+	"start": "2026-11-23T16:36:38.971569938Z",
+	"end": "2026-11-23T16:36:40.715659043Z",
+	"paths": [
+		"/path"
+	],
+	"queries": [
+		{
+			"query_name": "Chown Flag Exists",
+			"query_id": "aa93e17f-b6db-4162-9334-c70334e7ac28",
+			"query_url": "https://docs.docker.com/develop/develop-images/dockerfile_best-practices/",
+			"severity": "LOW",
+			"platform": "Dockerfile",
+			"cwe": "282",
+			"risk_score": "4.6",
+			"category": "Best Practices",
+			"experimental": false,
+			"description": "It is considered a best practice for every executable in a container to be owned by the root user even if it is executed by a non-root user, only execution permissions are required on the file, not ownership",
+			"description_id": "ba0a34dc",
+			"files": [
+				{
+					"file_name": "../../path/frontend/Dockerfile",
+					"similarity_id": "5a1cfd2dd1403f88f7289be657f79bffceb1840d6f4de62a0ed0b7d1c042ae79",
+					"line": 26,
+					"issue_type": "IncorrectValue",
+					"search_key": "FROM={{node:24-alpine}}.{{COPY --from=build --chown=node:node /app/.next/standalone ./}}",
+					"search_line": -1,
+					"search_value": "",
+					"expected_value": "The 'Dockerfile' shouldn´t contain the 'chown' flag",
+					"actual_value": "The 'Dockerfile' contains the 'chown' flag"
+				},
+				{
+					"file_name": "../../path/frontend/Dockerfile",
+					"similarity_id": "f3370dfe0ea36daecaa746f473843a4b455dd04eee4ea54d6e90bb48962154f6",
+					"line": 27,
+					"issue_type": "IncorrectValue",
+					"search_key": "FROM={{node:24-alpine}}.{{COPY --from=build --chown=node:node /app/.next/static ./.next/static}}",
+					"search_line": -1,
+					"search_value": "",
+					"expected_value": "The 'Dockerfile' shouldn´t contain the 'chown' flag",
+					"actual_value": "The 'Dockerfile' contains the 'chown' flag"
+				},
+				{
+					"file_name": "../../path/frontend/Dockerfile",
+					"similarity_id": "cb69b172cddf8ea60e18e6a0aa76c8b6851c318f4634ce5639654f7a62c604a0",
+					"line": 25,
+					"issue_type": "IncorrectValue",
+					"search_key": "FROM={{node:24-alpine}}.{{COPY --from=build --chown=node:node /app/public ./public}}",
+					"search_line": -1,
+					"search_value": "",
+					"expected_value": "The 'Dockerfile' shouldn´t contain the 'chown' flag",
+					"actual_value": "The 'Dockerfile' contains the 'chown' flag"
+				}
+			]
+		}
+	]
+}

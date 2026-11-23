@@ -1,0 +1,11 @@
+# Konfigurasi Gitleaks: semua aturan bawaan tetap dipakai.
+[extend]
+useDefault = true
+
+# False positive: metadata image php:8.3 (hasil scan Trivy di folder evidence) memuat
+# GPG_KEYS=<fingerprint>, yaitu fingerprint kunci GPG PUBLIK tim rilis PHP, bukan secret.
+# Pengecualian dibuat sesempit mungkin: hanya pola GPG_KEYS=<hex>, di file mana pun.
+[allowlist]
+description = "Fingerprint GPG publik di metadata image PHP"
+regexTarget = "match"
+regexes = ['''GPG_KEYS=[0-9A-Fa-f ]+''']

@@ -1,0 +1,512 @@
+{
+	"kics_version": "v2.2.1",
+	"files_scanned": 3,
+	"lines_scanned": 189,
+	"files_parsed": 3,
+	"lines_parsed": 175,
+	"lines_ignored": 14,
+	"files_failed_to_scan": 0,
+	"queries_total": 69,
+	"queries_failed_to_execute": 0,
+	"queries_failed_to_compute_similarity_id": 0,
+	"scan_id": "console",
+	"severity_counters": {
+		"CRITICAL": 0,
+		"HIGH": 4,
+		"INFO": 2,
+		"LOW": 3,
+		"MEDIUM": 22,
+		"TRACE": 0
+	},
+	"total_counter": 31,
+	"total_bom_resources": 0,
+	"start": "2026-11-21T07:59:49.824220592Z",
+	"end": "2026-11-21T07:59:50.815611475Z",
+	"paths": [
+		"/path"
+	],
+	"queries": [
+		{
+			"query_name": "Docker Socket Mounted In Container",
+			"query_id": "d6355c88-1e8d-49e9-b2f2-f8a1ca12c75b",
+			"query_url": "https://docs.docker.com/compose/compose-file/#volumes",
+			"severity": "HIGH",
+			"platform": "DockerCompose",
+			"cwe": "284",
+			"risk_score": "8.0",
+			"cloud_provider": "COMMON",
+			"category": "Build Process",
+			"experimental": false,
+			"description": "Docker socket docker.sock should not be mounted on host. If the docker socket is mounted, it can allow its processes to execute docker commands.",
+			"description_id": "8acc9d24",
+			"files": [
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "55c8659198eefa9414309d0b56f1a7a005b0ee6847f095e156a65f8ae985a274",
+					"line": 130,
+					"issue_type": "IncorrectValue",
+					"search_key": "services.promtail.volumes",
+					"search_line": 130,
+					"search_value": "",
+					"expected_value": "To not have docker socket named 'docker.sock' mounted in a volume",
+					"actual_value": "There is a docker socket named 'docker.sock' mounted in a volume"
+				}
+			]
+		},
+		{
+			"query_name": "Volume Has Sensitive Host Directory",
+			"query_id": "1c1325ff-831d-43a1-973e-839ae57dfcc0",
+			"query_url": "https://docs.docker.com/compose/compose-file/compose-file-v3/#volume-configuration-reference",
+			"severity": "HIGH",
+			"platform": "DockerCompose",
+			"cwe": "668",
+			"risk_score": "8.0",
+			"cloud_provider": "COMMON",
+			"category": "Build Process",
+			"experimental": false,
+			"description": "Container has sensitive host directory mounted as a volume",
+			"description_id": "8361cc0a",
+			"files": [
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "f3ad76cb9f1ae76f0918270927d4d718f14bbc22f640b9a471ebe1afc5495ba4",
+					"line": 65,
+					"issue_type": "IncorrectValue",
+					"search_key": "services.cadvisor.volumes",
+					"search_line": 65,
+					"search_value": "",
+					"expected_value": "There shouldn't be sensitive directory mounted as a volume",
+					"actual_value": "There is a sensitive directory (/) mounted as a volume"
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "da6b6ca4dfbfdd3c30414f5c78140c72868f96826801877c1e0461ec4df8a065",
+					"line": 130,
+					"issue_type": "IncorrectValue",
+					"search_key": "services.promtail.volumes",
+					"search_line": 130,
+					"search_value": "",
+					"expected_value": "There shouldn't be sensitive directory mounted as a volume",
+					"actual_value": "There is a sensitive directory (/var/run/docker.sock) mounted as a volume"
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "e742dae4b66fe598999e0da17fefafab94912cd27215028c478a89b882373502",
+					"line": 109,
+					"issue_type": "IncorrectValue",
+					"search_key": "services.node-exporter.volumes",
+					"search_line": 109,
+					"search_value": "",
+					"expected_value": "There shouldn't be sensitive directory mounted as a volume",
+					"actual_value": "There is a sensitive directory (/proc) mounted as a volume"
+				}
+			]
+		},
+		{
+			"query_name": "Container Capabilities Unrestricted",
+			"query_id": "ce76b7d0-9e77-464d-b86f-c5c48e03e22d",
+			"query_url": "https://docs.docker.com/compose/compose-file/compose-file-v3/#cap_add-cap_drop",
+			"severity": "MEDIUM",
+			"platform": "DockerCompose",
+			"cwe": "400",
+			"risk_score": "6.8",
+			"cloud_provider": "COMMON",
+			"category": "Resource Management",
+			"experimental": false,
+			"description": "Some capabilities are not needed in certain (or any) containers. Make sure that you only add capabilities that your container needs. Drop unnecessary capabilities as well.",
+			"description_id": "1ddab108",
+			"files": [
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "904f26424875811551e331b26fcd7cac383333848af8e32fa35361c0be06dd10",
+					"line": 13,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.backend",
+					"search_line": 13,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "f42c181cd396250e904fea8d8552ee2d447ef63a05e58c20d24ffbec9f95dbd3",
+					"line": 31,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.frontend",
+					"search_line": 31,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "b793d877f5ae54c42572fac9e120b414138209662eb82b0811754029478b67dc",
+					"line": 39,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.nginx",
+					"search_line": 39,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "d4c1fcf8b3fca9cf271743371eaf7f50c1ffe6569834e5d2723ca2fc91b9b03c",
+					"line": 55,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.cadvisor",
+					"search_line": 55,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "1777ceb75ef40bb85d7a5055f0f5872ddfac74f11268a53a0a300b9d3515d446",
+					"line": 98,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.node-exporter",
+					"search_line": 98,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "f98d64fa0d7ec73a48c097837af7ed338b10f211269fb2571f39814be280521b",
+					"line": 2,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.db",
+					"search_line": 2,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "a03735899cfd797a8f6cb65165437ac8aa3bb7a9448c9bed6c89e23bec19fe14",
+					"line": 122,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.promtail",
+					"search_line": 122,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "d4b631802f5b11c49f42944afd3f88905d8238a4866cc085065ef0305b0ac945",
+					"line": 117,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.loki",
+					"search_line": 117,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "0b2b3166467f1780402c23c8f681989f298298aebcfbee0b9310f0f742189258",
+					"line": 75,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.prometheus",
+					"search_line": 75,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "85f0fb39ffeee020163724259edb094517c0616f4c0d7bfdad4cfd9d4dcf5c0c",
+					"line": 85,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.grafana",
+					"search_line": 85,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'cap_drop' attribute",
+					"actual_value": "Docker compose file doesn't have 'cap_drop' attribute. Make sure your container only has necessary capabilities."
+				}
+			]
+		},
+		{
+			"query_name": "Healthcheck Not Set",
+			"query_id": "698ed579-b239-4f8f-a388-baa4bcb13ef8",
+			"query_url": "https://docs.docker.com/compose/compose-file/compose-file-v3/#healthcheck",
+			"severity": "MEDIUM",
+			"platform": "DockerCompose",
+			"cwe": "703",
+			"risk_score": "5.1",
+			"cloud_provider": "COMMON",
+			"category": "Availability",
+			"experimental": false,
+			"description": "Check containers periodically to see if they are running properly.",
+			"description_id": "449b7c5c",
+			"files": [
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "83e6afd34e476ac4f7c42991d92aeb4c3017359f6b0577017b25a02abfe4dfda",
+					"line": 75,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.prometheus",
+					"search_line": 75,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "dcd6cf35b3bbc65282b691ab6644c96bf527de5ba8180d4ae5e340a4368b5247",
+					"line": 39,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.nginx",
+					"search_line": 39,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "51ae8506c21d81da237434a558dcc70f27a2f92606cf6d7fe67a573eefacf615",
+					"line": 13,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.backend",
+					"search_line": 13,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "a672c01221b04895e690498baa1ddcc4cbd2859bf5e36495ed904f3a36435bc8",
+					"line": 31,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.frontend",
+					"search_line": 31,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "b6f38da2ce621fb00066e4ab525e1267d0d10ab8fadf2d8e816e73cea66584f6",
+					"line": 85,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.grafana",
+					"search_line": 85,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "97f7da1bed7147673e48b111e5210438d9d2118e6f9ad1d41135c94095bced0f",
+					"line": 122,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.promtail",
+					"search_line": 122,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "d418a2c8e1a57e9194ec0a134fd1c1755fd9dc429ad69e52c5d38add8c79289f",
+					"line": 2,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.db",
+					"search_line": 2,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "4a4c3279ceee87a87391370e93ee454671ac6fe937dbf94bb13144bbb96f1356",
+					"line": 55,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.cadvisor",
+					"search_line": 55,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "4ed74a0452cf3504df1edd958589902a2d66cef168e1da3859d1163dc3fdf48e",
+					"line": 117,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.loki",
+					"search_line": 117,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "c6e86892cee1f66f1f399226ffb039d45bba244700b3aef66160b1fc65aed59e",
+					"line": 98,
+					"issue_type": "MissingAttribute",
+					"search_key": "services.node-exporter",
+					"search_line": 98,
+					"search_value": "",
+					"expected_value": "Healthcheck should be defined.",
+					"actual_value": "Healthcheck is not defined."
+				}
+			]
+		},
+		{
+			"query_name": "Privileged Ports Mapped In Container",
+			"query_id": "bc2908f3-f73c-40a9-8793-c1b7d5544f79",
+			"query_url": "https://docs.docker.com/compose/compose-file/compose-file-v3/#cap_add-cap_drop",
+			"severity": "MEDIUM",
+			"platform": "DockerCompose",
+			"cwe": "269",
+			"risk_score": "5.2",
+			"cloud_provider": "COMMON",
+			"category": "Networking and Firewall",
+			"experimental": false,
+			"description": "Privileged ports (1 to 1023) should not be mapped. Also you should drop net_bind_service linux capability from the container unless you absolutely need to use priviledged ports.",
+			"description_id": "686dd55f",
+			"files": [
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "aeb09b810cdd694bc1b3c6768f17c1c8d62314bd4c6ddc1eee3a2bdc5ace6f0f",
+					"line": 42,
+					"issue_type": "IncorrectValue",
+					"search_key": "services.nginx.ports",
+					"search_line": 42,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'ports' attribute not set to privileged ports (\u003c1024).",
+					"actual_value": "Docker compose file has 'ports' attribute set to privileged ports (\u003c1024)."
+				}
+			]
+		},
+		{
+			"query_name": "Unpinned Package Version in Apk Add",
+			"query_id": "d3499f6d-1651-41bb-a9a7-de925fea487b",
+			"query_url": "https://docs.docker.com/develop/develop-images/dockerfile_best-practices/",
+			"severity": "MEDIUM",
+			"platform": "Dockerfile",
+			"cwe": "1357",
+			"risk_score": "5.7",
+			"category": "Supply-Chain",
+			"experimental": false,
+			"description": "Package version pinning reduces the range of versions that can be installed, reducing the chances of failure due to unanticipated changes",
+			"description_id": "adb9d5d5",
+			"files": [
+				{
+					"file_name": "../../path/backend/Dockerfile",
+					"similarity_id": "89328766d383868c970374c4c65af0870ab377d670d1e7ab7f1863efeaec18d2",
+					"line": 5,
+					"issue_type": "IncorrectValue",
+					"search_key": "FROM={{php:8.3-cli-alpine}}.{{RUN apk add --no-cache postgresql-dev icu-dev oniguruma-dev     \u0026\u0026 docker-php-ext-install pdo_pgsql pgsql intl mbstring}}",
+					"search_line": -1,
+					"search_value": "",
+					"expected_value": "RUN instruction with 'apk add \u003cpackage\u003e' should use package pinning form 'apk add \u003cpackage\u003e=\u003cversion\u003e'",
+					"actual_value": "RUN instruction apk add --no-cache postgresql-dev icu-dev oniguruma-dev     \u0026\u0026 docker-php-ext-install pdo_pgsql pgsql intl mbstring does not use package pinning form"
+				}
+			]
+		},
+		{
+			"query_name": "Healthcheck Instruction Missing",
+			"query_id": "b03a748a-542d-44f4-bb86-9199ab4fd2d5",
+			"query_url": "https://docs.docker.com/engine/reference/builder/#healthcheck",
+			"severity": "LOW",
+			"platform": "Dockerfile",
+			"cwe": "710",
+			"risk_score": "3.6",
+			"category": "Insecure Configurations",
+			"experimental": false,
+			"description": "Ensure that HEALTHCHECK is being used. The HEALTHCHECK instruction tells Docker how to test a container to check that it is still working",
+			"description_id": "426121ee",
+			"files": [
+				{
+					"file_name": "../../path/frontend/Dockerfile",
+					"similarity_id": "5f95c8c97aeddcad43e960e3c5d7d16e3982c72e3093b20295177bb90d7ddd1a",
+					"line": 1,
+					"issue_type": "MissingAttribute",
+					"search_key": "FROM={{node:24-alpine}}",
+					"search_line": -1,
+					"search_value": "",
+					"expected_value": "Dockerfile should contain instruction 'HEALTHCHECK'",
+					"actual_value": "Dockerfile doesn't contain instruction 'HEALTHCHECK'"
+				},
+				{
+					"file_name": "../../path/backend/Dockerfile",
+					"similarity_id": "4827ba7bd9d8062542757c31381bb80e557238490392b62301226ac5df142ded",
+					"line": 1,
+					"issue_type": "MissingAttribute",
+					"search_key": "FROM={{php:8.3-cli-alpine}}",
+					"search_line": -1,
+					"search_value": "",
+					"expected_value": "Dockerfile should contain instruction 'HEALTHCHECK'",
+					"actual_value": "Dockerfile doesn't contain instruction 'HEALTHCHECK'"
+				}
+			]
+		},
+		{
+			"query_name": "Multiple RUN, ADD, COPY, Instructions Listed",
+			"query_id": "0008c003-79aa-42d8-95b8-1c2fe37dbfe6",
+			"query_url": "https://sysdig.com/blog/dockerfile-best-practices/",
+			"severity": "LOW",
+			"platform": "Dockerfile",
+			"cwe": "710",
+			"risk_score": "0.6",
+			"category": "Best Practices",
+			"experimental": false,
+			"description": "Multiple commands (RUN, COPY, ADD) should be grouped in order to reduce the number of layers.",
+			"description_id": "29bd3a34",
+			"files": [
+				{
+					"file_name": "../../path/frontend/Dockerfile",
+					"similarity_id": "9b52a1925cbde4f472e86f7bd87d39e4c4512422e759c80c5143e23c3de0d3a8",
+					"line": 2,
+					"issue_type": "RedundantAttribute",
+					"search_key": "FROM={{node:24-alpine}}.{{RUN apk upgrade --no-cache}}",
+					"search_line": -1,
+					"search_value": "",
+					"expected_value": "There isn´t any RUN instruction that could be grouped",
+					"actual_value": "There are RUN instructions that could be grouped"
+				}
+			]
+		},
+		{
+			"query_name": "Shared Volumes Between Containers",
+			"query_id": "8c978947-0ff6-485c-b0c2-0bfca6026466",
+			"query_url": "https://docs.docker.com/compose/compose-file/compose-file-v3/#volumes",
+			"severity": "INFO",
+			"platform": "DockerCompose",
+			"cwe": "693",
+			"risk_score": "0.0",
+			"cloud_provider": "COMMON",
+			"category": "Insecure Configurations",
+			"experimental": false,
+			"description": "Volumes shared between containers can cause data corruption or can be used to share malicious files between containers.",
+			"description_id": "574aa3ab",
+			"files": [
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "37f891e74f60a1a83ee701b31588e6a59b53b67207368318862618d5198dc0d4",
+					"line": 11,
+					"issue_type": "IncorrectValue",
+					"search_key": "services.db.volumes",
+					"search_line": 11,
+					"search_value": "created-and-shared",
+					"expected_value": "There shouldn't be volumes created and shared between containers",
+					"actual_value": "Volume db_data created and shared between containers"
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "a0006ab1f9414beca92f6a23ae7a7597f6dd800d62240622e7f2acbe0af005b9",
+					"line": 93,
+					"issue_type": "IncorrectValue",
+					"search_key": "services.grafana.volumes",
+					"search_line": 93,
+					"search_value": "created-and-shared",
+					"expected_value": "There shouldn't be volumes created and shared between containers",
+					"actual_value": "Volume grafana_data created and shared between containers"
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,18 @@
+# Datasource Grafana sebagai kode (dipasang di server lewat docker-compose.prod.yml).
+# UID sengaja disamakan dengan Grafana lokal agar alert rule dan dashboard
+# hasil export bisa dipakai apa adanya.
+apiVersion: 1
+datasources:
+  - name: prometheus
+    uid: eg4718lnn203kc
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+  - name: loki
+    uid: fg4djtxl3bta8e
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    editable: false

@@ -1,0 +1,695 @@
+{
+	"@programName": "ZAP",
+	"@version": "2.17.0",
+	"@generated": "Sun, 22 Nov 2026 15:39:26",
+	"created": "2026-11-22T15:39:26.158104599Z",
+	"insights":[
+		{
+			"level": "Low",
+			"reason": "Warning",
+			"site": "",
+			"key": "insight.log.warn",
+			"description": "ZAP warnings logged - see the zap.log file for details",
+			"statistic": "3"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "",
+			"key": "insight.network.failure",
+			"description": "Percentage of network failures",
+			"statistic": "2"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://localhost",
+			"key": "insight.code.2xx",
+			"description": "Percentage of responses with status code 2xx",
+			"statistic": "92"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://localhost",
+			"key": "insight.code.4xx",
+			"description": "Percentage of responses with status code 4xx",
+			"statistic": "7"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://localhost",
+			"key": "insight.endpoint.ctype.application/javascript",
+			"description": "Percentage of endpoints with content type application/javascript",
+			"statistic": "65"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://localhost",
+			"key": "insight.endpoint.ctype.font/woff2",
+			"description": "Percentage of endpoints with content type font/woff2",
+			"statistic": "7"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://localhost",
+			"key": "insight.endpoint.ctype.image/svg+xml",
+			"description": "Percentage of endpoints with content type image/svg+xml",
+			"statistic": "7"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://localhost",
+			"key": "insight.endpoint.ctype.image/x-icon",
+			"description": "Percentage of endpoints with content type image/x-icon",
+			"statistic": "3"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://localhost",
+			"key": "insight.endpoint.ctype.text/css",
+			"description": "Percentage of endpoints with content type text/css",
+			"statistic": "3"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://localhost",
+			"key": "insight.endpoint.ctype.text/html",
+			"description": "Percentage of endpoints with content type text/html",
+			"statistic": "11"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://localhost",
+			"key": "insight.endpoint.method.GET",
+			"description": "Percentage of endpoints with method GET",
+			"statistic": "100"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://localhost",
+			"key": "insight.endpoint.total",
+			"description": "Count of total endpoints",
+			"statistic": "26"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://localhost",
+			"key": "insight.response.slow",
+			"description": "Percentage of slow responses",
+			"statistic": "10"
+		}
+	],
+	"site":[ 
+		{
+			"@name": "http://localhost",
+			"@host": "localhost",
+			"@port": "80",
+			"@ssl": "false",
+			"alerts": [ 
+				{
+					"pluginid": "10038",
+					"alertRef": "10038-1",
+					"alert": "Content Security Policy (CSP) Header Not Set",
+					"name": "Content Security Policy (CSP) Header Not Set",
+					"riskcode": "2",
+					"confidence": "3",
+					"riskdesc": "Medium (High)",
+					"desc": "<p>Content Security Policy (CSP) is an added layer of security that helps to detect and mitigate certain types of attacks, including Cross Site Scripting (XSS) and data injection attacks. These attacks are used for everything from data theft to site defacement or distribution of malware. CSP provides a set of standard HTTP headers that allow website owners to declare approved sources of content that browsers should be allowed to load on that page \u2014 covered types are JavaScript, CSS, HTML frames, fonts, images and embeddable objects such as Java applets, ActiveX, audio and video files.</p>",
+					"instances":[ 
+						{
+							"id": "3",
+							"uri": "http://localhost",
+							"nodeName": "http:\/\/localhost",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "51",
+							"uri": "http://localhost/",
+							"nodeName": "http:\/\/localhost\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "24",
+							"uri": "http://localhost/robots.txt",
+							"nodeName": "http:\/\/localhost\/robots.txt",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "32",
+							"uri": "http://localhost/sitemap.xml",
+							"nodeName": "http:\/\/localhost\/sitemap.xml",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						}
+					],
+					"count": "4",
+					"systemic": false,
+					"solution": "<p>Ensure that your web server, application server, load balancer, etc. is configured to set the Content-Security-Policy header.</p>",
+					"otherinfo": "",
+					"reference": "<p>https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP</p><p>https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html</p><p>https://www.w3.org/TR/CSP/</p><p>https://w3c.github.io/webappsec-csp/</p><p>https://web.dev/articles/csp</p><p>https://caniuse.com/#feat=contentsecuritypolicy</p><p>https://content-security-policy.com/</p>",
+					"cweid": "693",
+					"wascid": "15",
+					"sourceid": "1"
+				},
+				{
+					"pluginid": "10110",
+					"alertRef": "10110",
+					"alert": "Dangerous JS Functions",
+					"name": "Dangerous JS Functions",
+					"riskcode": "1",
+					"confidence": "1",
+					"riskdesc": "Low (Low)",
+					"desc": "<p>A dangerous JS function seems to be in use that would leave the site vulnerable.</p>",
+					"instances":[ 
+						{
+							"id": "13",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-turbopack_164kp-67asdr9._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_compiled_react-server-dom-turbopack_164kp-67asdr9._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "eval(",
+							"otherinfo": ""
+						},
+						{
+							"id": "34",
+							"uri": "http://localhost/_next/static/chunks/turbopack-_06rkbud3pyrlm._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/turbopack-_06rkbud3pyrlm._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "eval(",
+							"otherinfo": ""
+						}
+					],
+					"count": "2",
+					"systemic": false,
+					"solution": "<p>See the references for security advice on the use of these functions.</p>",
+					"otherinfo": "",
+					"reference": "<p>https://v17.angular.io/guide/security</p>",
+					"cweid": "749",
+					"wascid": "-1",
+					"sourceid": "42"
+				},
+				{
+					"pluginid": "10096",
+					"alertRef": "10096",
+					"alert": "Timestamp Disclosure - Unix",
+					"name": "Timestamp Disclosure - Unix",
+					"riskcode": "1",
+					"confidence": "1",
+					"riskdesc": "Low (Low)",
+					"desc": "<p>A timestamp was disclosed by the application/web server. - Unix</p>",
+					"instances":[ 
+						{
+							"id": "15",
+							"uri": "http://localhost/_next/static/chunks/1daa_next_dist_compiled_react-dom_cjs_react-dom-client_development_0mp0cp_t-ezj9.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/1daa_next_dist_compiled_react-dom_cjs_react-dom-client_development_0mp0cp_t-ezj9.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "2080374784",
+							"otherinfo": "2080374784, which evaluates to: 2035-12-04 09:53:04."
+						}
+					],
+					"count": "1",
+					"systemic": false,
+					"solution": "<p>Manually confirm that the timestamp data is not sensitive, and that the data cannot be aggregated to disclose exploitable patterns.</p>",
+					"otherinfo": "<p>2080374784, which evaluates to: 2035-12-04 09:53:04.</p>",
+					"reference": "<p>https://cwe.mitre.org/data/definitions/200.html</p>",
+					"cweid": "497",
+					"wascid": "13",
+					"sourceid": "40"
+				},
+				{
+					"pluginid": "10027",
+					"alertRef": "10027",
+					"alert": "Information Disclosure - Suspicious Comments",
+					"name": "Information Disclosure - Suspicious Comments",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The response appears to contain suspicious comments which may help an attacker.</p>",
+					"instances":[ 
+						{
+							"id": "27",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_05y3oi5z9mc_3._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": " find the pathname, query and hash and return",
+							"otherinfo": "The following pattern was used: \\bQUERY\\b and was detected in likely comment: \"/**\n * Given a path this function will find the pathname, query and hash and return\n * them. This is useful to parse full paths \", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "26",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_05y3oi5z9mc_3._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": " with null captured later.",
+							"otherinfo": "The following pattern was used: \\bLATER\\b and was detected 2 times, the first in likely comment: \"// (e.g., in onRecoverableError) with null captured later.\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "30",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_05y3oi5z9mc_3._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "// TODO(veil): Include orig",
+							"otherinfo": "The following pattern was used: \\bTODO\\b and was detected 11 times, the first in likely comment: \"// TODO(veil): Include original Owner Stack (NDX-905)\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "28",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_05y3oi5z9mc_3._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "ed to\n * either the user's instrumentation m",
+							"otherinfo": "The following pattern was used: \\bUSER\\b and was detected 3 times, the first in likely comment: \"/**\n * This module imports the configured client instrumentation modules.\n *\n * The `private-next-instrumentation-client` module\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "29",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_05y3oi5z9mc_3._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "s the name inferred from the namespace objec",
+							"otherinfo": "The following pattern was used: \\bFROM\\b and was detected 20 times, the first in likely comment: \"// so it retains the name inferred from the namespace object\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "31",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_05y3oi5z9mc_3._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "tter error for case where `throw undefined`",
+							"otherinfo": "The following pattern was used: \\bWHERE\\b and was detected 3 times, the first in likely comment: \"// provide better error for case where `throw undefined`\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "43",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": " would be a Next.js bug since the full buff",
+							"otherinfo": "The following pattern was used: \\bBUG\\b and was detected 3 times, the first in likely comment: \"// unfulfilled `a`, which would be a Next.js bug since the full buffer is\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "49",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "// TODO-APP: Remove this lo",
+							"otherinfo": "The following pattern was used: \\bTODO\\b and was detected 95 times, the first in likely comment: \"// TODO-APP: Remove this logic when Float has GC built-in in development.\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "47",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "// The user explicitly opted ou",
+							"otherinfo": "The following pattern was used: \\bUSER\\b and was detected 10 times, the first in likely comment: \"// The user explicitly opted out of scrolling (e.g. scroll={false}\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "46",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "// `__nextppronly` query is present. This is",
+							"otherinfo": "The following pattern was used: \\bQUERY\\b and was detected 8 times, the first in likely comment: \"// `__nextppronly` query is present. This is only enabled when the\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "50",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "// navigation, where we don't know the s",
+							"otherinfo": "The following pattern was used: \\bWHERE\\b and was detected 51 times, the first in likely comment: \"// navigation, where we don't know the structure of the target route, we use\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "45",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "atchAll] alongside [username]) \u2014 the caller dete",
+							"otherinfo": "The following pattern was used: \\bUSERNAME\\b and was detected in likely comment: \"/**\n * Gets or creates the dynamic child node for a KnownRoutePart. A node can\n * have at most one dynamic child. Sibling filesy\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "48",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "mantically separate from the router state qu",
+							"otherinfo": "The following pattern was used: \\bFROM\\b and was detected 236 times, the first in likely comment: \"// the action queue is semantically separate from the router state queue \u2014\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "42",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "nsure it's executed later than hydration",
+							"otherinfo": "The following pattern was used: \\bLATER\\b and was detected 17 times, the first in likely comment: \"// Delayed in marco task to ensure it's executed later than hydration\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "44",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_client_1wygxxh5rwq0t._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "transfer the Flight debug info",
+							"otherinfo": "The following pattern was used: \\bDEBUG\\b and was detected 16 times, the first in likely comment: \"// promise created by the router, we need to transfer the Flight debug info\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "22",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_compiled_1amofcmz--cdp._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_compiled_1amofcmz--cdp._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": " OTHERWISE, ARISING FROM,\n * OUT OF OR IN CO",
+							"otherinfo": "The following pattern was used: \\bFROM\\b and was detected 4 times, the first in likely comment: \"/**\n * MIT License\n *\n * Copyright (c) Facebook, Inc. and its affiliates.\n *\n * Permission is hereby granted, free of charge, to\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "23",
+							"uri": "http://localhost/_next/static/chunks/node_modules_next_dist_compiled_1amofcmz--cdp._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/node_modules_next_dist_compiled_1amofcmz--cdp._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "// TODO: remove this key fr",
+							"otherinfo": "The following pattern was used: \\bTODO\\b and was detected 3 times, the first in likely comment: \"// TODO: remove this key from page config instead of allow listing it\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "35",
+							"uri": "http://localhost/_next/static/chunks/turbopack-_06rkbud3pyrlm._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/turbopack-_06rkbud3pyrlm._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": " a Refresh Boundary later.",
+							"otherinfo": "The following pattern was used: \\bLATER\\b and was detected in likely comment: \"// still a Refresh Boundary later.\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "36",
+							"uri": "http://localhost/_next/static/chunks/turbopack-_06rkbud3pyrlm._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/turbopack-_06rkbud3pyrlm._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "/ same URL: https://bugs.webkit.org/show_bug",
+							"otherinfo": "The following pattern was used: \\bBUGS\\b and was detected in likely comment: \"// same URL: https://bugs.webkit.org/show_bug.cgi?id=187726\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "40",
+							"uri": "http://localhost/_next/static/chunks/turbopack-_06rkbud3pyrlm._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/turbopack-_06rkbud3pyrlm._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "// TODO(alexkirsz) This is ",
+							"otherinfo": "The following pattern was used: \\bTODO\\b and was detected 4 times, the first in likely comment: \"// TODO(alexkirsz) This is not defined in the HMR API. It was used to\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "39",
+							"uri": "http://localhost/_next/static/chunks/turbopack-_06rkbud3pyrlm._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/turbopack-_06rkbud3pyrlm._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "ead of accessing it from the module object t",
+							"otherinfo": "The following pattern was used: \\bFROM\\b and was detected 40 times, the first in likely comment: \"// We need to store this here instead of accessing it from the module object to:\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "37",
+							"uri": "http://localhost/_next/static/chunks/turbopack-_06rkbud3pyrlm._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/turbopack-_06rkbud3pyrlm._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "emove fragments and query parameters since th",
+							"otherinfo": "The following pattern was used: \\bQUERY\\b and was detected 7 times, the first in likely comment: \"/**\n * Remove fragments and query parameters since they are never part of the context map keys\n *\n * This matches how we parse p\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "38",
+							"uri": "http://localhost/_next/static/chunks/turbopack-_06rkbud3pyrlm._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/turbopack-_06rkbud3pyrlm._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "es the HMR API that user code calls (module.",
+							"otherinfo": "The following pattern was used: \\bUSER\\b and was detected 2 times, the first in likely comment: \"/**\n * Creates the module.hot API object and its internal state.\n * This provides the HMR API that user code calls (module.hot.a\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "41",
+							"uri": "http://localhost/_next/static/chunks/turbopack-_06rkbud3pyrlm._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/turbopack-_06rkbud3pyrlm._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "order, at the point where the call\n * appears",
+							"otherinfo": "The following pattern was used: \\bWHERE\\b and was detected 4 times, the first in likely comment: \"/**\n * Registers re-exports that all forward to properties of other modules.\n *\n * This is a compact spelling of the pattern\n *\n\", see evidence field for the suspicious comment/snippet."
+						}
+					],
+					"count": "24",
+					"systemic": false,
+					"solution": "<p>Remove all comments that return information that may help an attacker and fix any underlying problems they refer to.</p>",
+					"otherinfo": "<p>The following pattern was used: \\bQUERY\\b and was detected in likely comment: \"/**</p><p> * Given a path this function will find the pathname, query and hash and return</p><p> * them. This is useful to parse full paths \", see evidence field for the suspicious comment/snippet.</p>",
+					"reference": "",
+					"cweid": "615",
+					"wascid": "13",
+					"sourceid": "48"
+				},
+				{
+					"pluginid": "10109",
+					"alertRef": "10109",
+					"alert": "Modern Web Application",
+					"name": "Modern Web Application",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The application appears to be a modern web application. If you need to explore it automatically then the Client Spider may well be more effective than the standard one.</p>",
+					"instances":[ 
+						{
+							"id": "25",
+							"uri": "http://localhost/robots.txt",
+							"nodeName": "http:\/\/localhost\/robots.txt",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<script src=\"/_next/static/chunks/1daa_next_dist_compiled_react-dom_cjs_react-dom-client_development_0mp0cp_t-ezj9.js\" async=\"\"></script>",
+							"otherinfo": "No links have been found while there are scripts, which is an indication that this is a modern web application."
+						},
+						{
+							"id": "33",
+							"uri": "http://localhost/sitemap.xml",
+							"nodeName": "http:\/\/localhost\/sitemap.xml",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<script src=\"/_next/static/chunks/1daa_next_dist_compiled_react-dom_cjs_react-dom-client_development_0mp0cp_t-ezj9.js\" async=\"\"></script>",
+							"otherinfo": "No links have been found while there are scripts, which is an indication that this is a modern web application."
+						}
+					],
+					"count": "2",
+					"systemic": false,
+					"solution": "<p>This is an informational alert and so no changes are required.</p>",
+					"otherinfo": "<p>No links have been found while there are scripts, which is an indication that this is a modern web application.</p>",
+					"reference": "",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "47"
+				},
+				{
+					"pluginid": "10049",
+					"alertRef": "10049-1",
+					"alert": "Non-Storable Content",
+					"name": "Non-Storable Content",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The response contents are not storable by caching components such as proxy servers. If the response does not contain sensitive, personal or user-specific information, it may benefit from being stored and cached, to improve performance.</p>",
+					"instances":[ 
+						{
+							"id": "0",
+							"uri": "http://localhost",
+							"nodeName": "http:\/\/localhost",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "no-store",
+							"otherinfo": ""
+						}
+					],
+					"count": "1",
+					"systemic": false,
+					"solution": "<p>The content may be marked as storable by ensuring that the following conditions are satisfied:</p><p>The request method must be understood by the cache and defined as being cacheable (\"GET\", \"HEAD\", and \"POST\" are currently defined as cacheable)</p><p>The response status code must be understood by the cache (one of the 1XX, 2XX, 3XX, 4XX, or 5XX response classes are generally understood)</p><p>The \"no-store\" cache directive must not appear in the request or response header fields</p><p>For caching by \"shared\" caches such as \"proxy\" caches, the \"private\" response directive must not appear in the response</p><p>For caching by \"shared\" caches such as \"proxy\" caches, the \"Authorization\" header field must not appear in the request, unless the response explicitly allows it (using one of the \"must-revalidate\", \"public\", or \"s-maxage\" Cache-Control response directives)</p><p>In addition to the conditions above, at least one of the following conditions must also be satisfied by the response:</p><p>It must contain an \"Expires\" header field</p><p>It must contain a \"max-age\" response directive</p><p>For \"shared\" caches such as \"proxy\" caches, it must contain a \"s-maxage\" response directive</p><p>It must contain a \"Cache Control Extension\" that allows it to be cached</p><p>It must have a status code that is defined as cacheable by default (200, 203, 204, 206, 300, 301, 404, 405, 410, 414, 501).</p>",
+					"otherinfo": "",
+					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc7234</p><p>https://datatracker.ietf.org/doc/html/rfc7231</p><p>https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html</p>",
+					"cweid": "524",
+					"wascid": "13",
+					"sourceid": "6"
+				},
+				{
+					"pluginid": "10049",
+					"alertRef": "10049-3",
+					"alert": "Storable and Cacheable Content",
+					"name": "Storable and Cacheable Content",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The response contents are storable by caching components such as proxy servers, and may be retrieved directly from the cache, rather than from the origin server by the caching servers, in response to similar requests from other users. If the response data is sensitive, personal or user-specific, this may result in sensitive information being leaked. In some cases, this may even result in a user gaining complete control of the session of another user, depending on the configuration of the caching components in use in their environment. This is primarily an issue where \"shared\" caching servers such as \"proxy\" caches are configured on the local network. This configuration is typically found in corporate or educational environments, for instance.</p>",
+					"instances":[ 
+						{
+							"id": "4",
+							"uri": "http://localhost/_next/static/media/797e433ab948586e-s.p.0r6juujl39pe6.woff2",
+							"nodeName": "http:\/\/localhost\/_next\/static\/media\/797e433ab948586e-s.p.0r6juujl39pe6.woff2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "max-age=31536000",
+							"otherinfo": ""
+						},
+						{
+							"id": "5",
+							"uri": "http://localhost/_next/static/media/caa3a2e1cccd8315-s.p.0wgildi0cnwt9.woff2",
+							"nodeName": "http:\/\/localhost\/_next\/static\/media\/caa3a2e1cccd8315-s.p.0wgildi0cnwt9.woff2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "max-age=31536000",
+							"otherinfo": ""
+						}
+					],
+					"count": "2",
+					"systemic": false,
+					"solution": "<p>Validate that the response does not contain sensitive, personal or user-specific information. If it does, consider the use of the following HTTP response headers, to limit, or prevent the content being stored and retrieved from the cache by another user:</p><p>Cache-Control: no-cache, no-store, must-revalidate, private</p><p>Pragma: no-cache</p><p>Expires: 0</p><p>This configuration directs both HTTP 1.0 and HTTP 1.1 compliant caching servers to not store the response, and to not retrieve the response (without validation) from the cache, in response to a similar request.</p>",
+					"otherinfo": "",
+					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc7234</p><p>https://datatracker.ietf.org/doc/html/rfc7231</p><p>https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html</p>",
+					"cweid": "524",
+					"wascid": "13",
+					"sourceid": "13"
+				},
+				{
+					"pluginid": "10049",
+					"alertRef": "10049-2",
+					"alert": "Storable but Non-Cacheable Content",
+					"name": "Storable but Non-Cacheable Content",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The response contents are storable by caching components such as proxy servers, but will not be retrieved directly from the cache, without validating the request upstream, in response to similar requests from other users.</p>",
+					"instances":[ 
+						{
+							"id": "10",
+							"uri": "http://localhost/_next/static/chunks/1q96_modules_next_dist_compiled_react-dom_cjs_react-dom_development_1sqry0_53krp4.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/1q96_modules_next_dist_compiled_react-dom_cjs_react-dom_development_1sqry0_53krp4.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "no-cache",
+							"otherinfo": ""
+						},
+						{
+							"id": "7",
+							"uri": "http://localhost/_next/static/chunks/%5Broot-of-the-server%5D__1jw7kl0uo37a8._.css",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/[root-of-the-server]__1jw7kl0uo37a8._.css",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "no-cache",
+							"otherinfo": ""
+						},
+						{
+							"id": "8",
+							"uri": "http://localhost/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_0qva5cupmdgep._.js",
+							"nodeName": "http:\/\/localhost\/_next\/static\/chunks\/[turbopack]_browser_dev_hmr-client_hmr-client_ts_0qva5cupmdgep._.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "no-cache",
+							"otherinfo": ""
+						},
+						{
+							"id": "9",
+							"uri": "http://localhost/favicon.ico?favicon.117ezoe8m31dk.ico",
+							"nodeName": "http:\/\/localhost\/favicon.ico (favicon.117ezoe8m31dk.ico)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "no-cache",
+							"otherinfo": ""
+						},
+						{
+							"id": "6",
+							"uri": "http://localhost/next.svg",
+							"nodeName": "http:\/\/localhost\/next.svg",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "max-age=0",
+							"otherinfo": ""
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "",
+					"otherinfo": "",
+					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc7234</p><p>https://datatracker.ietf.org/doc/html/rfc7231</p><p>https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html</p>",
+					"cweid": "524",
+					"wascid": "13",
+					"sourceid": "39"
+				}
+			]
+		}
+	],
+	"sequences":[
+	]
+
+}

@@ -1,0 +1,13 @@
+# Contact point alert. URL webhook TIDAK ditulis di repo: diambil dari env
+# ALERT_WEBHOOK_URL (dari ansible-vault -> .env server -> container grafana).
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: webhook-demo
+    receivers:
+      - uid: webhook-demo
+        type: webhook
+        settings:
+          url: $ALERT_WEBHOOK_URL
+          httpMethod: POST
+        disableResolveMessage: false

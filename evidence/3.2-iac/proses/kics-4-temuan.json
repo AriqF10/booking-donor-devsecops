@@ -1,0 +1,122 @@
+{
+	"kics_version": "v2.2.1",
+	"files_scanned": 3,
+	"lines_scanned": 274,
+	"files_parsed": 3,
+	"lines_parsed": 229,
+	"lines_ignored": 45,
+	"files_failed_to_scan": 0,
+	"queries_total": 69,
+	"queries_failed_to_execute": 0,
+	"queries_failed_to_compute_similarity_id": 0,
+	"scan_id": "console",
+	"severity_counters": {
+		"CRITICAL": 0,
+		"HIGH": 0,
+		"INFO": 2,
+		"LOW": 0,
+		"MEDIUM": 2,
+		"TRACE": 0
+	},
+	"total_counter": 4,
+	"total_bom_resources": 0,
+	"start": "2026-11-22T13:06:21.068042282Z",
+	"end": "2026-11-22T13:06:22.294358817Z",
+	"paths": [
+		"/path"
+	],
+	"queries": [
+		{
+			"query_name": "Container Capabilities Unrestricted",
+			"query_id": "ce76b7d0-9e77-464d-b86f-c5c48e03e22d",
+			"query_url": "https://docs.docker.com/compose/compose-file/compose-file-v3/#cap_add-cap_drop",
+			"severity": "MEDIUM",
+			"platform": "DockerCompose",
+			"cwe": "400",
+			"risk_score": "6.8",
+			"cloud_provider": "COMMON",
+			"category": "Resource Management",
+			"experimental": false,
+			"description": "Some capabilities are not needed in certain (or any) containers. Make sure that you only add capabilities that your container needs. Drop unnecessary capabilities as well.",
+			"description_id": "1ddab108",
+			"files": [
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "c0aa94477bc3327fd4537157df58b0f887f8af9db9c4c7b527df3b4e8514b50b",
+					"line": 8,
+					"issue_type": "IncorrectValue",
+					"search_key": "services.db.cap_add",
+					"search_line": 8,
+					"search_value": "",
+					"expected_value": "Make sure you only add the necessary capabilities to your container.",
+					"actual_value": "Docker compose file has 'cap_add' attribute."
+				}
+			]
+		},
+		{
+			"query_name": "Privileged Ports Mapped In Container",
+			"query_id": "bc2908f3-f73c-40a9-8793-c1b7d5544f79",
+			"query_url": "https://docs.docker.com/compose/compose-file/compose-file-v3/#cap_add-cap_drop",
+			"severity": "MEDIUM",
+			"platform": "DockerCompose",
+			"cwe": "269",
+			"risk_score": "5.2",
+			"cloud_provider": "COMMON",
+			"category": "Networking and Firewall",
+			"experimental": false,
+			"description": "Privileged ports (1 to 1023) should not be mapped. Also you should drop net_bind_service linux capability from the container unless you absolutely need to use priviledged ports.",
+			"description_id": "686dd55f",
+			"files": [
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "04f2fe94f8e6c511327af33cc132dc82dd2d7fa3bcb98f500a70630cc62f24cb",
+					"line": 72,
+					"issue_type": "IncorrectValue",
+					"search_key": "services.nginx.ports",
+					"search_line": 72,
+					"search_value": "",
+					"expected_value": "Docker compose file to have 'ports' attribute not set to privileged ports (\u003c1024).",
+					"actual_value": "Docker compose file has 'ports' attribute set to privileged ports (\u003c1024)."
+				}
+			]
+		},
+		{
+			"query_name": "Shared Volumes Between Containers",
+			"query_id": "8c978947-0ff6-485c-b0c2-0bfca6026466",
+			"query_url": "https://docs.docker.com/compose/compose-file/compose-file-v3/#volumes",
+			"severity": "INFO",
+			"platform": "DockerCompose",
+			"cwe": "693",
+			"risk_score": "0.0",
+			"cloud_provider": "COMMON",
+			"category": "Insecure Configurations",
+			"experimental": false,
+			"description": "Volumes shared between containers can cause data corruption or can be used to share malicious files between containers.",
+			"description_id": "574aa3ab",
+			"files": [
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "2090cd38c9c1f9c69107d84dc6c9a74d9a76def3b1f6e22a8a4bf37ef9569097",
+					"line": 20,
+					"issue_type": "IncorrectValue",
+					"search_key": "services.db.volumes",
+					"search_line": 20,
+					"search_value": "created-and-shared",
+					"expected_value": "There shouldn't be volumes created and shared between containers",
+					"actual_value": "Volume db_data created and shared between containers"
+				},
+				{
+					"file_name": "../../path/docker-compose.yml",
+					"similarity_id": "0951d39af7b6f3a001c4bca1a7d8feb26364e29b8af97249b9d3660fe1d90db4",
+					"line": 144,
+					"issue_type": "IncorrectValue",
+					"search_key": "services.grafana.volumes",
+					"search_line": 144,
+					"search_value": "created-and-shared",
+					"expected_value": "There shouldn't be volumes created and shared between containers",
+					"actual_value": "Volume grafana_data created and shared between containers"
+				}
+			]
+		}
+	]
+}

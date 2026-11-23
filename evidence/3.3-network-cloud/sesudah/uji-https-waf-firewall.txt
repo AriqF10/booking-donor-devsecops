@@ -1,0 +1,28 @@
+# Uji keamanan server produksi dari luar (WSL laptop), 23 Nov 2026
+# D=20-2-193-63.sslip.io
+
+$ curl -sI http://$D | grep -iE "^HTTP|^location"          # 1. HTTP -> HTTPS
+HTTP/1.1 301 Moved Permanently
+Location: https://20-2-193-63.sslip.io/
+
+$ curl -sI https://$D/login | grep -iE "^HTTP|strict-transport|content-security|x-frame|server"   # 2. header keamanan
+HTTP/2 200
+content-security-policy: default-src 'self'; script-src 'self' 'nonce-…' 'strict-dynamic'; style-src 'self' 'nonce-…'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';
+strict-transport-security: max-age=31536000
+x-frame-options: DENY
+(header Server tidak muncul)
+
+$ curl -s -o /dev/null -w "%{http_code}\n" -H "Host: evil.com" http://20.2.193.63   # 3. Host tak dikenal
+000
+
+$ curl -sv https://20.2.193.63 2>&1 | grep -iE "alert|error" | head -2               # 4. SNI tak dikenal
+* TLSv1.3 (IN), TLS alert, unrecognized name (624):
+* OpenSSL/3.0.13: error:0A000458:SSL routines::tlsv1 unrecognized name
+
+$ curl -s -o /dev/null -w "%{http_code}\n" "https://$D/?q=<script>alert(1)</script>"   # 5. WAF
+403
+
+$ curl -s -m 5 http://20.2.193.63:3001 || echo "3001 tertutup"                       # 6. port monitoring
+3001 tertutup
+$ curl -s -m 5 http://20.2.193.63:9090 || echo "9090 tertutup"
+9090 tertutup
