@@ -1,0 +1,84 @@
+# Konfigurasi nginx PRODUKSI (server Azure, HTTPS).
+# Dipasang oleh docker-compose.prod.yml menggantikan default.conf.template.
+# Variabel ${...} diisi entrypoint image dari environment container.
+
+# Tolak Host/SNI yang tidak dikenal (allowlist), baik HTTP maupun HTTPS
+server {
+    listen ${PORT} default_server;
+    listen ${SSL_PORT} ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+    return 444;
+}
+
+# HTTP: hanya healthcheck internal; selain itu dialihkan ke HTTPS
+server {
+    listen ${PORT};
+    server_name ${APP_DOMAIN} localhost 127.0.0.1;
+    server_tokens off;
+    more_clear_headers Server;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "OK";
+    }
+
+    location / {
+        return 301 https://${APP_DOMAIN}$request_uri;
+    }
+}
+
+# HTTPS: pintu masuk aplikasi
+server {
+    listen ${SSL_PORT} ssl;
+    http2 on;
+    server_name ${APP_DOMAIN};
+
+    # Sertifikat Let's Encrypt (disalin oleh hook certbot, read-only di container)
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:DonorlySSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    # Sembunyikan informasi versi dan teknologi server
+    server_tokens off;
+    more_clear_headers Server;
+    proxy_hide_header X-Powered-By;
+
+    # Security header (always = ikut dikirim juga pada respons error)
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+    add_header Cross-Origin-Opener-Policy "same-origin" always;
+    add_header Cross-Origin-Resource-Policy "same-origin" always;
+    add_header Cross-Origin-Embedder-Policy "require-corp" always;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "OK";
+    }
+
+    # /api diteruskan ke backend
+    location /api/ {
+        proxy_pass http://backend:8080;
+        proxy_set_header Host $server_name;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+
+    # selain itu ke frontend
+    location / {
+        proxy_pass http://frontend:3000;
+        proxy_set_header Host $server_name;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+}

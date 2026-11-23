@@ -1,0 +1,290 @@
+---
+# Deploy Donorly ke server produksi (Azure) dengan HTTPS.
+#
+# Alur:
+#   1. Ambil kode dari GitHub (repo private, lewat deploy key read-only)
+#   2. Tulis .env dari ansible-vault (secret tidak pernah ada di repo)
+#   3. Terbitkan sertifikat HTTPS Let's Encrypt + perpanjangan otomatis
+#   4a. Server baru  -> bootstrap: build, jalankan semua service, migrasi, smoke test
+#   4b. Server lama  -> release.yml: rilis dengan backup + automated rollback
+#
+# Pemakaian (dari root repo, di WSL):
+#   ansible-playbook -i ansible/inventory-azure.ini ansible/deploy.yml --ask-vault-pass
+#   ... -e seed_demo=true   (HANYA saat bootstrap pertama: isi data demo)
+#
+# Prasyarat: provision.yml sudah dijalankan.
+
+- name: Siapkan kode, konfigurasi, dan HTTPS di server
+  hosts: app
+  gather_facts: false
+  vars_files:
+    - vault-azure.yml
+
+  vars:
+    app_dir: "{{ donorly_dir }}"
+    deploy_key: "~/.ssh/donorly_deploy"
+    git_ssh: "ssh -i {{ deploy_key }} -o IdentitiesOnly=yes"
+    certs_dir: /srv/donorly/certs
+    nginx_image: owasp/modsecurity-crs:nginx-alpine
+    # Kunci host resmi GitHub (docs.github.com, "GitHub's SSH key fingerprints").
+    # Dipin agar server tidak bisa dibohongi server palsu saat clone (anti-MITM).
+    github_host_key: "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
+
+  tasks:
+    - name: Pastikan variabel wajib sudah diisi di inventory
+      ansible.builtin.assert:
+        that:
+          - donorly_dir is defined
+          - repo_url is defined
+          - app_domain is defined and 'ISI_' not in app_domain
+        fail_msg: "Lengkapi donorly_dir, repo_url, dan app_domain di inventory-azure.ini."
+
+    # ------------------------------------------------------------- akses repo
+    - name: Pin kunci host GitHub
+      ansible.builtin.known_hosts:
+        name: github.com
+        key: "{{ github_host_key }}"
+        state: present
+
+    - name: Buat deploy key khusus server (sekali saja)
+      ansible.builtin.command: >-
+        ssh-keygen -t ed25519 -N "" -C "donorly-deploy@{{ inventory_hostname }}"
+        -f {{ deploy_key }}
+      args:
+        creates: "{{ deploy_key }}"
+
+    - name: Baca public key deploy
+      ansible.builtin.command: cat {{ deploy_key }}.pub
+      register: deploy_pub
+      changed_when: false
+
+    - name: Uji akses read-only ke repo
+      ansible.builtin.command: git ls-remote {{ repo_url }} HEAD  # noqa: command-instead-of-module
+      environment:
+        GIT_SSH_COMMAND: "{{ git_ssh }}"
+      register: repo_access
+      changed_when: false
+      failed_when: false
+
+    - name: Berhenti dan minta deploy key didaftarkan di GitHub
+      ansible.builtin.fail:
+        msg:
+          - "Server belum punya akses ke repo. Daftarkan public key ini di GitHub:"
+          - "Repo -> Settings -> Deploy keys -> Add deploy key (JANGAN centang 'Allow write access')"
+          - "{{ deploy_pub.stdout }}"
+          - "Lalu jalankan ulang playbook ini."
+      when: repo_access.rc != 0
+
+    - name: Ambil kode versi {{ git_ref | default('main') }}
+      ansible.builtin.git:
+        repo: "{{ repo_url }}"
+        dest: "{{ app_dir }}"
+        version: "{{ git_ref | default('main') }}"
+        key_file: "{{ deploy_key }}"
+        accept_hostkey: false
+
+    # ------------------------------------------------------------------ secret
+    - name: Tulis .env dari vault (hanya bisa dibaca pemilik)
+      ansible.builtin.template:
+        src: templates/env.prod.j2
+        dest: "{{ app_dir }}/.env"
+        mode: "0600"
+      no_log: true
+
+    # Permintaan dari server sendiri ke domainnya diarahkan ke loopback, agar
+    # smoke test HTTPS tidak perlu keluar-masuk lewat IP publik Azure.
+    - name: Arahkan domain aplikasi ke loopback untuk smoke test lokal
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        line: "127.0.0.1 {{ app_domain }}"
+      become: true
+
+    # ------------------------------------------------------------------- HTTPS
+    - name: Pasang certbot
+      ansible.builtin.apt:
+        name: certbot
+        state: present
+      become: true
+
+    - name: Cek apakah sertifikat sudah ada
+      ansible.builtin.stat:
+        path: "/etc/letsencrypt/live/{{ app_domain }}/fullchain.pem"
+      register: le_cert
+      become: true
+
+    - name: Bebaskan port 80 untuk verifikasi Let's Encrypt (jika nginx sudah jalan)
+      ansible.builtin.command: docker compose stop nginx
+      args:
+        chdir: "{{ app_dir }}"
+      changed_when: true
+      failed_when: false
+      when: not le_cert.stat.exists
+
+    - name: Terbitkan sertifikat Let's Encrypt
+      ansible.builtin.command: >-
+        certbot certonly --standalone --non-interactive --agree-tos
+        --register-unsafely-without-email -d {{ app_domain }}
+      changed_when: true
+      become: true
+      when: not le_cert.stat.exists
+
+    - name: Cari UID/GID user nginx di dalam image WAF
+      ansible.builtin.command: docker run --rm --entrypoint sh {{ nginx_image }} -c 'echo "$(id -u) $(id -g)"'
+      register: nginx_ids
+      changed_when: false
+
+    - name: Simpan GID nginx
+      ansible.builtin.set_fact:
+        nginx_gid: "{{ nginx_ids.stdout.split()[1] }}"
+
+    # privkey.pem asli hanya bisa dibaca root, sedangkan nginx di container non-root.
+    # Hook ini menyalin sertifikat ke folder khusus yang hanya bisa dibaca grup nginx.
+    - name: Pasang hook certbot (salin sertifikat, stop/start nginx saat perpanjang)
+      ansible.builtin.copy:
+        dest: "/etc/letsencrypt/renewal-hooks/{{ item.stage }}/donorly.sh"
+        mode: "0750"
+        content: "{{ item.script }}"
+      become: true
+      loop:
+        - stage: deploy
+          script: |
+            #!/bin/sh
+            # Salin sertifikat baru ke folder yang di-mount read-only ke nginx
+            set -eu
+            src=/etc/letsencrypt/live/{{ app_domain }}
+            install -d -m 0750 -o root -g {{ nginx_gid }} {{ certs_dir }}
+            install -m 0644 -o root -g {{ nginx_gid }} "$src/fullchain.pem" {{ certs_dir }}/fullchain.pem
+            install -m 0640 -o root -g {{ nginx_gid }} "$src/privkey.pem" {{ certs_dir }}/privkey.pem
+        - stage: pre
+          script: |
+            #!/bin/sh
+            # Mode standalone butuh port 80: hentikan nginx sebentar saat perpanjangan
+            cd {{ app_dir }} && docker compose stop nginx || true
+        - stage: post
+          script: |
+            #!/bin/sh
+            cd {{ app_dir }} && docker compose start nginx || true
+      loop_control:
+        label: "{{ item.stage }}"
+
+    - name: Salin sertifikat ke folder nginx (pertama kali)
+      ansible.builtin.command: /etc/letsencrypt/renewal-hooks/deploy/donorly.sh
+      args:
+        creates: "{{ certs_dir }}/privkey.pem"
+      become: true
+
+    - name: Perpanjangan sertifikat otomatis (timer systemd certbot)
+      ansible.builtin.service:
+        name: certbot.timer
+        state: started
+        enabled: true
+      become: true
+
+    # ------------------------------------------------------- bootstrap / rilis
+    - name: Cek apakah aplikasi sudah pernah berjalan
+      ansible.builtin.command: docker compose ps -q backend
+      args:
+        chdir: "{{ app_dir }}"
+      register: running_backend
+      changed_when: false
+
+    - name: Tentukan mode deploy
+      ansible.builtin.set_fact:
+        first_deploy: "{{ running_backend.stdout | length == 0 }}"
+
+    - name: Bootstrap server baru
+      when: first_deploy | bool
+      block:
+        - name: Ambil hash commit sebagai versi
+          ansible.builtin.command: git rev-parse --short HEAD
+          args:
+            chdir: "{{ app_dir }}"
+          register: boot_version
+          changed_when: false
+
+        - name: Build image aplikasi
+          ansible.builtin.command: docker compose build backend frontend
+          args:
+            chdir: "{{ app_dir }}"
+          environment:
+            APP_VERSION: "{{ boot_version.stdout }}"
+          changed_when: true
+
+        - name: Jalankan semua service dan tunggu healthcheck
+          ansible.builtin.command: docker compose up -d --no-build --wait --wait-timeout 300
+          args:
+            chdir: "{{ app_dir }}"
+          environment:
+            APP_VERSION: "{{ boot_version.stdout }}"
+          changed_when: true
+
+        - name: Migrasi database
+          ansible.builtin.command: docker compose exec -T backend php spark migrate --all
+          args:
+            chdir: "{{ app_dir }}"
+          changed_when: true
+
+        - name: Isi data demo (hanya jika -e seed_demo=true)
+          ansible.builtin.command: docker compose exec -T backend php spark db:seed DatabaseSeeder
+          args:
+            chdir: "{{ app_dir }}"
+          changed_when: true
+          when: seed_demo | default(false) | bool
+
+        # Password admin di seeder tertulis di repo (Admin123!). Di server publik
+        # password itu langsung diganti dengan password acak dari vault.
+        - name: Buat hash bcrypt password admin dari vault
+          ansible.builtin.command: >-
+            docker compose exec -T -e NEW_ADMIN_PASSWORD backend
+            php -r 'echo password_hash(getenv("NEW_ADMIN_PASSWORD"), PASSWORD_DEFAULT);'
+          args:
+            chdir: "{{ app_dir }}"
+          environment:
+            NEW_ADMIN_PASSWORD: "{{ vault_admin_password }}"
+          register: admin_hash
+          changed_when: false
+          no_log: true
+          when: seed_demo | default(false) | bool
+
+        - name: Ganti password admin demo
+          ansible.builtin.command:
+            argv:
+              - docker
+              - compose
+              - exec
+              - -T
+              - db
+              - psql
+              - -U
+              - postgres
+              - -d
+              - donorly
+              - -v
+              - ON_ERROR_STOP=1
+              - -c
+              - "UPDATE users SET password = '{{ admin_hash.stdout }}' WHERE email = 'admin@donor.test'"
+            chdir: "{{ app_dir }}"
+          changed_when: true
+          no_log: true
+          when: seed_demo | default(false) | bool
+
+        - name: Smoke test bootstrap
+          ansible.builtin.uri:
+            url: "{{ app_base_url }}{{ item.path }}"
+            status_code: "{{ item.status }}"
+          loop:
+            - { path: /healthz, status: 200 }
+            - { path: /login, status: 200 }
+            - { path: /api/slots, status: 401 }
+
+        - name: Bootstrap selesai
+          ansible.builtin.debug:
+            msg: "Donorly versi {{ boot_version.stdout }} berjalan di {{ app_base_url }}"
+
+    - name: Lewati release.yml jika barusan bootstrap
+      ansible.builtin.set_fact:
+        skip_release: "{{ first_deploy | bool }}"
+
+# Server yang sudah berjalan: rilis versi baru dengan backup + automated rollback
+- name: Rilis
+  ansible.builtin.import_playbook: release.yml

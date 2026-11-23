@@ -20,14 +20,19 @@
   gather_facts: false
 
   vars:
-    project_dir: "{{ playbook_dir | dirname }}"
+    project_dir: "{{ donorly_dir | default(playbook_dir | dirname) }}"
     app_services: [backend, frontend, nginx]
     backup_dir: "{{ project_dir }}/backups"
-    base_url: "http://localhost"
+    base_url: "{{ app_base_url | default('http://localhost') }}"
     wait_timeout: 180
     webhook_url: "{{ lookup('ansible.builtin.env', 'INCIDENT_WEBHOOK_URL') }}"
 
   tasks:
+    # Dipanggil dari deploy.yml: server yang baru di-bootstrap tidak perlu dirilis ulang
+    - name: Lewati rilis jika server baru saja di-bootstrap
+      ansible.builtin.meta: end_host
+      when: skip_release | default(false) | bool
+
     # ---------------------------------------------------------------- persiapan
     - name: Ambil hash commit HEAD sebagai versi baru
       ansible.builtin.command: git rev-parse --short HEAD
@@ -83,6 +88,7 @@
       ansible.builtin.file:
         path: "{{ backup_dir }}"
         state: directory
+        mode: "0700"
 
     - name: Tetapkan nama file backup
       ansible.builtin.set_fact:
@@ -197,7 +203,7 @@
               time: "{{ now(utc=true, fmt='%Y-%m-%dT%H:%M:%SZ') }}"
             status_code: [200, 201, 202, 204]
           when: webhook_url | length > 0
-          ignore_errors: true
+          failed_when: false
 
         - name: Tandai rilis sebagai gagal
           ansible.builtin.fail:

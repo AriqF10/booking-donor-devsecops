@@ -1,0 +1,52 @@
+# Override PRODUKSI untuk server Azure.
+# Tidak perlu disebut manual: .env di server berisi
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+# sehingga setiap perintah "docker compose" (termasuk release.yml) otomatis memakainya.
+#
+# Perbedaan dengan lokal:
+#   - restart: unless-stopped -> container hidup lagi setelah reboot/auto-shutdown VM
+#   - backend mode production (tanpa stack trace) dan origin HTTPS
+#   - nginx publik di 80/443 dengan sertifikat Let's Encrypt
+
+services:
+  db:
+    restart: unless-stopped
+
+  backend:
+    restart: unless-stopped
+    environment:
+      CI_ENVIRONMENT: production
+      app.baseURL: https://${APP_DOMAIN}/
+      CORS_ALLOWED_ORIGINS: https://${APP_DOMAIN}
+
+  frontend:
+    restart: unless-stopped
+
+  nginx:
+    restart: unless-stopped
+    # RISIKO DITERIMA (KICS "Privileged Ports Mapped" / "Not Bound To Host Interface"):
+    # 443 adalah port HTTPS standar dan harus menerima koneksi dari internet.
+    # Di dalam container nginx tetap non-root di port 8443 tanpa capability.
+    # Akses dibatasi NSG Azure + UFW, dan semua request melewati WAF (ModSecurity CRS).
+    # kics-scan ignore-line
+    ports:
+      - "443:8443"
+    environment:
+      SSL_PORT: "8443"
+      APP_DOMAIN: ${APP_DOMAIN}
+    volumes:
+      - ./nginx/default.prod.conf.template:/etc/nginx/templates/conf.d/default.conf.template:ro
+      - /srv/donorly/certs:/etc/nginx/certs:ro
+
+  cadvisor:
+    restart: unless-stopped
+  prometheus:
+    restart: unless-stopped
+  grafana:
+    restart: unless-stopped
+  node-exporter:
+    restart: unless-stopped
+  loki:
+    restart: unless-stopped
+  promtail:
+    restart: unless-stopped

@@ -104,4 +104,16 @@ class Cors extends BaseConfig
          */
         'maxAge' => 7200,
     ];
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        // Di server produksi origin diisi dari environment (CORS_ALLOWED_ORIGINS,
+        // dipisah koma), mis. https://20-2-193-63.sslip.io. Lokal tetap http://localhost.
+        $origins = env('CORS_ALLOWED_ORIGINS');
+        if (is_string($origins) && trim($origins) !== '') {
+            $this->default['allowedOrigins'] = array_values(array_filter(array_map('trim', explode(',', $origins))));
+        }
+    }
 }
