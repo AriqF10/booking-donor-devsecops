@@ -31,4 +31,13 @@ abstract class ApiController extends BaseController
     {
         return $this->request->getJSON(true) ?? [];
     }
+
+    /**
+     * Menyingkat format error validasi standar. Dipakai setelah validateData()
+     * mengembalikan false.
+     */
+    protected function validationError(string $message = 'Input tidak valid'): ResponseInterface
+    {
+        return $this->fail('VALIDATION_ERROR', $message, 422, $this->validator->getErrors());
+    }
 }
