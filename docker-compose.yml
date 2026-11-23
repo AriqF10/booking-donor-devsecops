@@ -25,6 +25,7 @@ services:
 
   backend:
     build: ./backend
+    image: donorly-backend:${APP_VERSION:-dev}
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     environment:
@@ -52,6 +53,7 @@ services:
 
   frontend:
     build: ./frontend
+    image: donorly-frontend:${APP_VERSION:-dev}
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     environment:
