@@ -180,7 +180,10 @@ class App extends BaseConfig
      *
      * @var array<string, string>
      */
-    public array $proxyIPs = [];
+    public array $proxyIPs = [
+        // nginx berada di app_net (172.20.2.0/24) dan mengirim IP asli klien lewat X-Real-IP.
+        '172.20.2.0/24' => 'X-Real-IP',
+    ];
 
     /**
      * --------------------------------------------------------------------------

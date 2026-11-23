@@ -34,8 +34,9 @@ class Cors extends BaseConfig
          *   - ['http://localhost:8080']
          *   - ['https://www.example.com']
          */
-        // [VULN-09] CORS terbuka untuk semua origin.
-        'allowedOrigins' => ['*'],
+        // [FIX VULN-09] Hanya origin aplikasi sendiri. Frontend memanggil API lewat
+        // nginx di origin yang sama, jadi origin lain tidak perlu diizinkan.
+        'allowedOrigins' => ['http://localhost'],
 
         /**
          * Origin regex patterns for the `Access-Control-Allow-Origin` header.
@@ -69,7 +70,7 @@ class Cors extends BaseConfig
          *
          * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Headers
          */
-        'allowedHeaders' => ['*'],
+        'allowedHeaders' => ['Authorization', 'Content-Type'],
 
         /**
          * Set headers to expose.
@@ -94,7 +95,7 @@ class Cors extends BaseConfig
          *
          * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Methods
          */
-        'allowedMethods' => ['*'],
+        'allowedMethods' => ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
 
         /**
          * Set how many seconds the results of a preflight request can be cached.
