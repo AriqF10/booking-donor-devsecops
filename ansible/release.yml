@@ -1,0 +1,208 @@
+---
+# Rilis aplikasi Donorly dengan AUTOMATED ROLLBACK.
+#
+# Alur:
+#   1. Catat versi yang sedang berjalan (target rollback)
+#   2. Backup database (pg_dump) sebelum rilis
+#   3. Build image versi baru (tag = hash commit)
+#   4. Jalankan versi baru -> tunggu healthcheck -> migrasi -> smoke test
+#   5. Jika langkah 4 gagal: pulihkan database, jalankan versi lama,
+#      verifikasi, kirim notifikasi insiden, lalu tandai rilis gagal
+#
+# Pemakaian (dari root repo, di WSL/Linux):
+#   ansible-playbook -i ansible/inventory.ini ansible/release.yml
+#   ansible-playbook -i ansible/inventory.ini ansible/release.yml -e app_version=<tag>
+#
+# Notifikasi insiden (opsional): export INCIDENT_WEBHOOK_URL=<url webhook>
+
+- name: Rilis Donorly dengan automated rollback
+  hosts: app
+  gather_facts: false
+
+  vars:
+    project_dir: "{{ playbook_dir | dirname }}"
+    app_services: [backend, frontend, nginx]
+    backup_dir: "{{ project_dir }}/backups"
+    base_url: "http://localhost"
+    wait_timeout: 180
+    webhook_url: "{{ lookup('ansible.builtin.env', 'INCIDENT_WEBHOOK_URL') }}"
+
+  tasks:
+    # ---------------------------------------------------------------- persiapan
+    - name: Ambil hash commit HEAD sebagai versi baru
+      ansible.builtin.command: git rev-parse --short HEAD
+      args:
+        chdir: "{{ project_dir }}"
+      register: git_head
+      changed_when: false
+      when: app_version is not defined
+
+    - name: Tetapkan versi baru
+      ansible.builtin.set_fact:
+        new_version: "{{ app_version | default(git_head.stdout) }}"
+
+    - name: Cari container backend yang sedang berjalan
+      ansible.builtin.command: docker compose ps -q backend
+      args:
+        chdir: "{{ project_dir }}"
+      register: backend_container
+      changed_when: false
+
+    - name: Baca nama image yang sedang berjalan
+      ansible.builtin.command:
+        argv:
+          - docker
+          - inspect
+          - --format
+          - "{% raw %}{{.Config.Image}}{% endraw %}"
+          - "{{ backend_container.stdout }}"
+      register: running_image
+      changed_when: false
+      when: backend_container.stdout | length > 0
+
+    - name: Tetapkan versi sebelumnya (target rollback)
+      ansible.builtin.set_fact:
+        previous_version: >-
+          {{ (running_image.stdout | default('')).split(':') | last
+             if (running_image.stdout | default('')).startswith('donorly-backend:')
+             else '' }}
+
+    - name: Pastikan ada versi sehat yang bisa dituju saat rollback
+      ansible.builtin.assert:
+        that: previous_version | length > 0
+        fail_msg: >-
+          Tidak ada versi bertag yang sedang berjalan, sehingga rollback tidak mungkin.
+          Jalankan dulu satu versi secara manual dengan APP_VERSION.
+
+    - name: Tampilkan rencana rilis
+      ansible.builtin.debug:
+        msg: "Rilis {{ previous_version }} -> {{ new_version }}"
+
+    # ---------------------------------------------------------- backup database
+    - name: Siapkan folder backup
+      ansible.builtin.file:
+        path: "{{ backup_dir }}"
+        state: directory
+
+    - name: Tetapkan nama file backup
+      ansible.builtin.set_fact:
+        backup_file: "{{ backup_dir }}/donorly_{{ previous_version }}_{{ now(fmt='%Y%m%d-%H%M%S') }}.dump"
+
+    - name: Backup database sebelum rilis (pg_dump)
+      ansible.builtin.shell: >-
+        docker compose exec -T db pg_dump -U postgres -d donorly -Fc
+        > "{{ backup_file }}"
+      args:
+        chdir: "{{ project_dir }}"
+      changed_when: true
+
+    # ------------------------------------------------------------------- build
+    # Build gagal = rilis dibatalkan; versi lama tetap berjalan tanpa gangguan.
+    - name: Build image versi baru
+      ansible.builtin.command: docker compose build backend frontend
+      args:
+        chdir: "{{ project_dir }}"
+      environment:
+        APP_VERSION: "{{ new_version }}"
+      changed_when: true
+
+    # ------------------------------------------------------- rilis + rollback
+    - name: Rilis versi baru (rollback otomatis bila gagal)
+      block:
+        - name: Jalankan versi baru dan tunggu semua healthcheck lolos
+          ansible.builtin.command: >-
+            docker compose up -d --no-build --wait --wait-timeout {{ wait_timeout }}
+            {{ app_services | join(' ') }}
+          args:
+            chdir: "{{ project_dir }}"
+          environment:
+            APP_VERSION: "{{ new_version }}"
+          changed_when: true
+
+        - name: Tandai bahwa database akan diubah oleh migrasi
+          ansible.builtin.set_fact:
+            db_touched: true
+
+        - name: Jalankan migrasi database
+          ansible.builtin.command: docker compose exec -T backend php spark migrate --all
+          args:
+            chdir: "{{ project_dir }}"
+          environment:
+            APP_VERSION: "{{ new_version }}"
+          changed_when: true
+
+        - name: Smoke test - nginx dan WAF hidup
+          ansible.builtin.uri:
+            url: "{{ base_url }}/healthz"
+            status_code: 200
+
+        - name: Smoke test - halaman login frontend tampil
+          ansible.builtin.uri:
+            url: "{{ base_url }}/login"
+            status_code: 200
+
+        - name: Smoke test - API backend menjawab dan autentikasi berjalan (401 tanpa token)
+          ansible.builtin.uri:
+            url: "{{ base_url }}/api/slots"
+            status_code: 401
+
+      rescue:
+        - name: Catat penyebab kegagalan
+          ansible.builtin.debug:
+            msg: >-
+              Rilis {{ new_version }} GAGAL di langkah '{{ ansible_failed_task.name }}'.
+              Memulai rollback ke {{ previous_version }}.
+
+        - name: Hentikan backend versi gagal (melepas koneksi database)
+          ansible.builtin.command: docker compose stop backend
+          args:
+            chdir: "{{ project_dir }}"
+          changed_when: true
+
+        - name: Pulihkan database dari backup (hanya jika migrasi sempat berjalan)
+          ansible.builtin.shell: >-
+            docker compose exec -T db pg_restore -U postgres -d donorly --clean --if-exists
+            < "{{ backup_file }}"
+          args:
+            chdir: "{{ project_dir }}"
+          changed_when: true
+          when: db_touched | default(false)
+
+        - name: ROLLBACK - jalankan kembali versi sebelumnya
+          ansible.builtin.command: >-
+            docker compose up -d --no-build --wait --wait-timeout {{ wait_timeout }}
+            {{ app_services | join(' ') }}
+          args:
+            chdir: "{{ project_dir }}"
+          environment:
+            APP_VERSION: "{{ previous_version }}"
+          changed_when: true
+
+        - name: Verifikasi rollback - aplikasi kembali sehat
+          ansible.builtin.uri:
+            url: "{{ base_url }}/healthz"
+            status_code: 200
+
+        - name: Kirim notifikasi insiden ke webhook
+          ansible.builtin.uri:
+            url: "{{ webhook_url }}"
+            method: POST
+            body_format: json
+            body:
+              event: release_failed_rolled_back
+              failed_version: "{{ new_version }}"
+              rolled_back_to: "{{ previous_version }}"
+              failed_step: "{{ ansible_failed_task.name }}"
+              database_restored: "{{ db_touched | default(false) }}"
+              time: "{{ now(utc=true, fmt='%Y-%m-%dT%H:%M:%SZ') }}"
+            status_code: [200, 201, 202, 204]
+          when: webhook_url | length > 0
+          ignore_errors: true
+
+        - name: Tandai rilis sebagai gagal
+          ansible.builtin.fail:
+            msg: "Rilis {{ new_version }} gagal dan sudah di-rollback ke {{ previous_version }}."
+
+    - name: Rilis berhasil
+      ansible.builtin.debug:
+        msg: "Rilis {{ new_version }} berhasil menggantikan {{ previous_version }}."
