@@ -1,0 +1,6 @@
+---
+# Koleksi Ansible yang dibutuhkan provision.yml (modul ufw dan timezone).
+# Pasang dengan: ansible-galaxy collection install -r ansible/requirements.yml
+collections:
+  - name: community.general
+    version: ">=10.0.0"

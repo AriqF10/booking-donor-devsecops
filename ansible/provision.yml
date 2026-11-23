@@ -1,0 +1,299 @@
+---
+# Provisioning dan hardening server produksi Donorly (Ubuntu 22.04 di Azure).
+#
+# Yang dilakukan:
+#   1. Update OS + pembaruan keamanan otomatis (unattended-upgrades)
+#   2. Hardening SSH: hanya kunci, root dilarang, hanya user admin
+#   3. Firewall host (UFW) deny-by-default + fail2ban untuk SSH
+#   4. Pasang Docker Engine + Compose plugin dari repo resmi (kunci GPG diverifikasi)
+#   5. Hardening daemon Docker (CIS Docker Benchmark bagian 2)
+#   6. Swap 2 GB agar build image tidak kehabisan memori
+#   7. Verifikasi hasil hardening
+#
+# Pemakaian (dari root repo, di WSL):
+#   ansible-galaxy collection install -r ansible/requirements.yml
+#   ansible-playbook -i ansible/inventory-azure.ini ansible/provision.yml
+#   ansible-playbook -i ansible/inventory-azure.ini ansible/provision.yml -e allow_reboot=true
+#
+# Idempoten: aman dijalankan berulang kali (run kedua harus changed=0).
+
+- name: Provisioning dan hardening server Donorly
+  hosts: app
+  become: true
+  gather_facts: true
+
+  vars:
+    admin_user: "{{ ansible_user }}"
+    app_dir: "{{ donorly_dir | default('/opt/donorly') }}"
+    swap_size_mb: 2048
+    docker_gpg_fingerprint: "9DC858229FC7DD38854AE2D88D81803C0EBFCD88"
+    docker_arch_map:
+      x86_64: amd64
+      aarch64: arm64
+
+  handlers:
+    - name: Restart ssh
+      ansible.builtin.service:
+        name: ssh
+        state: restarted
+
+    - name: Restart fail2ban
+      ansible.builtin.service:
+        name: fail2ban
+        state: restarted
+
+    - name: Restart docker
+      ansible.builtin.service:
+        name: docker
+        state: restarted
+
+  tasks:
+    - name: Pastikan target adalah Ubuntu 22.04
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['distribution'] == "Ubuntu"
+          - ansible_facts['distribution_version'] == "22.04"
+        fail_msg: "Playbook ini dirancang untuk Ubuntu 22.04."
+
+    # ------------------------------------------------------------------ sistem
+    - name: Perbarui daftar paket dan pasang semua pembaruan
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+        upgrade: dist
+
+    - name: Pasang paket dasar
+      ansible.builtin.apt:
+        name: [ca-certificates, curl, git, gnupg, python3-debian, ufw, fail2ban, unattended-upgrades]
+        state: present
+
+    - name: Aktifkan pembaruan keamanan otomatis
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        content: |
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+        mode: "0644"
+
+    - name: Atur zona waktu ke WIB (log dan alert memakai jam lokal)
+      community.general.timezone:
+        name: Asia/Jakarta
+
+    # --------------------------------------------------------------------- SSH
+    # Ubuntu membaca sshd_config.d/*.conf di awal, dan nilai pertama yang dibaca
+    # yang berlaku. File 10-... dibaca sebelum 50-cloud-init.conf bawaan Azure.
+    - name: Hardening SSH
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/10-donorly-hardening.conf
+        content: |
+          # Dikelola Ansible (provision.yml). Jangan diubah manual.
+          PermitRootLogin no
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          PermitEmptyPasswords no
+          PubkeyAuthentication yes
+          AuthenticationMethods publickey
+          AllowUsers {{ admin_user }}
+          MaxAuthTries 3
+          LoginGraceTime 30
+          X11Forwarding no
+          AllowAgentForwarding no
+          # "local" tetap mengizinkan tunnel ssh -L untuk membuka Grafana/Prometheus
+          # yang sengaja hanya terikat ke 127.0.0.1 di server.
+          AllowTcpForwarding local
+          ClientAliveInterval 300
+          ClientAliveCountMax 2
+        mode: "0644"
+        validate: /usr/sbin/sshd -t -f %s
+      notify: Restart ssh
+
+    # --------------------------------------------------------------- firewall
+    # Aturan SSH dibuat SEBELUM UFW diaktifkan agar koneksi Ansible tidak terputus.
+    - name: Firewall - izinkan SSH dengan pembatasan laju
+      community.general.ufw:
+        rule: limit
+        port: "22"
+        proto: tcp
+
+    - name: Firewall - izinkan HTTP dan HTTPS
+      community.general.ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop: ["80", "443"]
+
+    - name: Firewall - tolak semua koneksi masuk lainnya lalu aktifkan
+      community.general.ufw:
+        state: enabled
+        direction: incoming
+        policy: deny
+
+    - name: Fail2ban - blokir IP yang gagal login SSH berulang kali
+      ansible.builtin.copy:
+        dest: /etc/fail2ban/jail.d/donorly.local
+        content: |
+          [sshd]
+          enabled  = true
+          maxretry = 3
+          findtime = 10m
+          bantime  = 1h
+        mode: "0644"
+      notify: Restart fail2ban
+
+    - name: Fail2ban - aktif dan berjalan saat boot
+      ansible.builtin.service:
+        name: fail2ban
+        state: started
+        enabled: true
+
+    # ------------------------------------------------------------------ Docker
+    - name: Siapkan folder keyring apt
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Unduh kunci GPG resmi Docker
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+
+    # Rantai pasok: kunci hanya dipakai jika fingerprint-nya cocok dengan yang
+    # dipublikasikan Docker, sama seperti verifikasi sha256 Trivy di pipeline.
+    - name: Baca fingerprint kunci Docker
+      ansible.builtin.command: gpg --show-keys --with-colons /etc/apt/keyrings/docker.asc
+      register: docker_key
+      changed_when: false
+
+    - name: Verifikasi fingerprint kunci Docker
+      ansible.builtin.assert:
+        that: docker_gpg_fingerprint in docker_key.stdout
+        fail_msg: "Fingerprint kunci GPG Docker tidak cocok. Instalasi dihentikan."
+
+    - name: Tambahkan repo resmi Docker
+      ansible.builtin.deb822_repository:
+        name: docker
+        types: deb
+        uris: https://download.docker.com/linux/ubuntu
+        suites: "{{ ansible_facts['distribution_release'] }}"
+        components: stable
+        architectures: "{{ docker_arch_map[ansible_facts['architecture']] }}"
+        signed_by: /etc/apt/keyrings/docker.asc
+        state: present
+
+    - name: Pasang Docker Engine dan plugin Compose
+      ansible.builtin.apt:
+        name: [docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin]
+        state: present
+        update_cache: true
+
+    # CIS Docker Benchmark bagian 2 (konfigurasi daemon):
+    #   icc=false          : container di bridge bawaan tidak bisa saling akses
+    #   no-new-privileges  : berlaku untuk semua container, bukan hanya yang diset di compose
+    #   live-restore       : container tetap hidup saat daemon Docker di-restart/diperbarui
+    #   log-opts           : rotasi log agar disk 30 GB tidak penuh
+    - name: Hardening daemon Docker
+      ansible.builtin.copy:
+        dest: /etc/docker/daemon.json
+        content: |
+          {
+            "icc": false,
+            "no-new-privileges": true,
+            "live-restore": true,
+            "log-driver": "json-file",
+            "log-opts": { "max-size": "10m", "max-file": "3" }
+          }
+        mode: "0644"
+      notify: Restart docker
+
+    - name: Docker aktif dan berjalan saat boot
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    # RISIKO DITERIMA: anggota grup docker setara root. Hanya ada satu admin,
+    # login hanya dengan kunci SSH, dan SSH hanya bisa diakses dari IP admin (NSG).
+    - name: Izinkan user admin menjalankan Docker tanpa sudo
+      ansible.builtin.user:
+        name: "{{ admin_user }}"
+        groups: docker
+        append: true
+
+    - name: Sambung ulang SSH agar keanggotaan grup docker berlaku
+      ansible.builtin.meta: reset_connection
+
+    # -------------------------------------------------------------------- swap
+    - name: Cek apakah swapfile sudah ada
+      ansible.builtin.stat:
+        path: /swapfile
+      register: swapfile
+
+    - name: Buat dan aktifkan swapfile
+      ansible.builtin.command: "{{ item }}"
+      loop:
+        - fallocate -l {{ swap_size_mb }}M /swapfile
+        - chmod 600 /swapfile
+        - mkswap /swapfile
+        - swapon /swapfile
+      changed_when: true
+      when: not swapfile.stat.exists
+
+    - name: Aktifkan swap setiap boot
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        line: "/swapfile none swap sw 0 0"
+
+    # ---------------------------------------------------------------- aplikasi
+    - name: Siapkan folder aplikasi
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: "{{ admin_user }}"
+        group: "{{ admin_user }}"
+        mode: "0750"
+
+    # -------------------------------------------------------------- verifikasi
+    - name: Terapkan perubahan yang tertunda (restart ssh/docker/fail2ban)
+      ansible.builtin.meta: flush_handlers
+
+    - name: Baca konfigurasi SSH yang benar-benar aktif
+      ansible.builtin.command: sshd -T
+      register: sshd_effective
+      changed_when: false
+
+    - name: Verifikasi hardening SSH aktif
+      ansible.builtin.assert:
+        that:
+          - "'permitrootlogin no' in sshd_effective.stdout"
+          - "'passwordauthentication no' in sshd_effective.stdout"
+          - "'kbdinteractiveauthentication no' in sshd_effective.stdout"
+          - "'maxauthtries 3' in sshd_effective.stdout"
+        fail_msg: "Konfigurasi SSH aktif tidak sesuai hardening."
+
+    - name: Verifikasi Docker dan Compose
+      ansible.builtin.command: docker compose version
+      become: false
+      register: compose_version
+      changed_when: false
+
+    - name: Tampilkan ringkasan
+      ansible.builtin.debug:
+        msg: "Server siap. {{ compose_version.stdout }}"
+
+    # ------------------------------------------------------------------ reboot
+    - name: Cek apakah pembaruan kernel butuh reboot
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_flag
+
+    - name: Reboot server (hanya jika diizinkan dengan -e allow_reboot=true)
+      ansible.builtin.reboot:
+        reboot_timeout: 300
+      when: reboot_flag.stat.exists and (allow_reboot | default(false) | bool)
+
+    - name: Ingatkan bila reboot masih tertunda
+      ansible.builtin.debug:
+        msg: "Ada pembaruan yang menunggu reboot. Jalankan ulang dengan -e allow_reboot=true."
+      when: reboot_flag.stat.exists and not (allow_reboot | default(false) | bool)

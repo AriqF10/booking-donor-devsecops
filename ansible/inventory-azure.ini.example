@@ -1,0 +1,13 @@
+# Target server produksi Donorly di Azure.
+# Salin menjadi inventory-azure.ini lalu ganti ISI_IP_VM dan ISI_DOMAIN.
+# File inventory-azure.ini tidak di-commit agar IP server tidak tersebar di repo publik.
+[app]
+azure ansible_host=ISI_IP_VM ansible_user=donorly ansible_ssh_private_key_file=~/.ssh/donorly_azure ansible_python_interpreter=/usr/bin/python3
+
+[app:vars]
+donorly_dir=/opt/donorly
+repo_url=git@github.com:AriqF10/booking-donor-devsecops.git
+git_ref=main
+# Domain gratis dari sslip.io: IP dengan titik diganti strip, mis. 20-2-193-63.sslip.io
+app_domain=ISI_DOMAIN
+app_base_url=https://{{ app_domain }}
