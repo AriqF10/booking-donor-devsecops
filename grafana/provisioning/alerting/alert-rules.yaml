@@ -64,7 +64,7 @@ groups:
                 conditions:
                     - evaluator:
                         params:
-                            - 0
+                            - 85
                         type: gt
                       operator:
                         type: and
@@ -85,12 +85,18 @@ groups:
                 type: threshold
           noDataState: NoData
           execErrState: Error
-          for: 0s
-          annotations: {}
-          labels: {}
+          for: 5m
+          annotations:
+            summary: Pemakaian memori VM di atas 85% selama 5 menit
+            runbook: docs/SOP-insiden.md bagian 5 (cek docker stats, container mana yang boros)
+          labels:
+            severity: warning
           isPaused: false
           notification_settings:
             receiver: webhook-demo
+            group_wait: 30s
+            group_interval: 5m
+            repeat_interval: 4h
     - orgId: 1
       name: WAF
       folder: Keamanan
@@ -182,6 +188,9 @@ groups:
           isPaused: false
           notification_settings:
             receiver: webhook-demo
+            group_wait: 30s
+            group_interval: 5m
+            repeat_interval: 4h
         - uid: cg4vf90qx1fy8c
           title: WAF - Attack Detected (critical)
           condition: C
@@ -268,4 +277,235 @@ groups:
             severity: critical
           isPaused: false
           notification_settings:
+            receiver: eskalasi-critical
+            group_wait: 10s
+            group_interval: 1m
+            repeat_interval: 15m
+    - orgId: 1
+      name: Ketersediaan
+      folder: Monitoring
+      interval: 1m
+      rules:
+        - uid: dn-layanan-inti-mati
+          title: Layanan inti mati
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: eg4718lnn203kc
+              model:
+                editorMode: code
+                expr: count(time() - container_last_seen{name=~".+-(db|backend|frontend|nginx)-1"} < 60)
+                instant: true
+                intervalMs: 1000
+                maxDataPoints: 43200
+                range: false
+                refId: A
+            - refId: B
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                expression: A
+                reducer: last
+                refId: B
+                type: reduce
+            - refId: C
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 4
+                        type: lt
+                expression: B
+                refId: C
+                type: threshold
+          noDataState: Alerting
+          execErrState: Error
+          for: 2m
+          annotations:
+            summary: Kurang dari 4 container inti (db, backend, frontend, nginx) berjalan selama 2 menit
+            runbook: docs/SOP-insiden.md bagian 5 dan 8 (docker compose ps, rollback manual)
+          labels:
+            severity: critical
+          isPaused: false
+          notification_settings:
+            receiver: eskalasi-critical
+            group_wait: 10s
+            group_interval: 1m
+            repeat_interval: 15m
+        - uid: dn-target-monitoring-mati
+          title: Target monitoring mati
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: eg4718lnn203kc
+              model:
+                editorMode: code
+                expr: count(up == 0)
+                instant: true
+                intervalMs: 1000
+                maxDataPoints: 43200
+                range: false
+                refId: A
+            - refId: B
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                expression: A
+                reducer: last
+                refId: B
+                type: reduce
+            - refId: C
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                expression: B
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: Error
+          for: 2m
+          annotations:
+            summary: Prometheus gagal mengambil metrik dari salah satu target (cAdvisor, node-exporter, atau Prometheus)
+            runbook: docs/SOP-insiden.md bagian 5 (docker compose ps cadvisor node-exporter prometheus)
+          labels:
+            severity: warning
+          isPaused: false
+          notification_settings:
             receiver: webhook-demo
+            group_wait: 30s
+            group_interval: 5m
+            repeat_interval: 4h
+        - uid: dn-lonjakan-5xx
+          title: Lonjakan error 5xx
+          condition: C
+          data:
+            - refId: A
+              queryType: instant
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: fg4djtxl3bta8e
+              model:
+                datasource:
+                    type: loki
+                    uid: fg4djtxl3bta8e
+                editorMode: code
+                expr: 'sum(count_over_time({container=~".*nginx.*"} |~ `" 5[0-9]{2} ` [5m]))'
+                intervalMs: 1000
+                maxDataPoints: 43200
+                queryType: instant
+                refId: A
+            - refId: B
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                expression: A
+                reducer: last
+                refId: B
+                type: reduce
+            - refId: C
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 10
+                        type: gt
+                expression: B
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: Error
+          for: 0s
+          annotations:
+            summary: Lebih dari 10 respons 5xx dari nginx dalam 5 menit
+            runbook: docs/SOP-insiden.md bagian 5 dan 8 (log backend di Loki, cek rilis terakhir)
+          labels:
+            severity: warning
+          isPaused: false
+          notification_settings:
+            receiver: webhook-demo
+            group_wait: 30s
+            group_interval: 5m
+            repeat_interval: 4h
+        - uid: dn-disk-hampir-penuh
+          title: Disk hampir penuh
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: eg4718lnn203kc
+              model:
+                editorMode: code
+                expr: max((1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100)
+                instant: true
+                intervalMs: 1000
+                maxDataPoints: 43200
+                range: false
+                refId: A
+            - refId: B
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                expression: A
+                reducer: last
+                refId: B
+                type: reduce
+            - refId: C
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 80
+                        type: gt
+                expression: B
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: Error
+          for: 5m
+          annotations:
+            summary: Pemakaian disk root VM di atas 80% selama 5 menit
+            runbook: docs/SOP-insiden.md bagian 4 (jangan docker image prune -a; hapus backup lama di backups/)
+          labels:
+            severity: warning
+          isPaused: false
+          notification_settings:
+            receiver: webhook-demo
+            group_wait: 30s
+            group_interval: 5m
+            repeat_interval: 4h

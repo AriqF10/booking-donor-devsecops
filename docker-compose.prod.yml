@@ -48,6 +48,7 @@ services:
     # dimuat dari repo setiap Grafana menyala (tidak bergantung isi volume).
     environment:
       ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-http://127.0.0.1:9/webhook-belum-diatur}
+      ALERT_WEBHOOK_URL_CRITICAL: ${ALERT_WEBHOOK_URL_CRITICAL:-http://127.0.0.1:9/webhook-belum-diatur}
     volumes:
       - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
       - ./grafana/provisioning/alerting:/etc/grafana/provisioning/alerting:ro
