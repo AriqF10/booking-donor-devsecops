@@ -19,6 +19,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Menentukan apakah perubahan menyentuh aplikasi/infrastruktur. PR yang hanya
+  # mengubah dokumen (evidence/, docs/, *.md) cukup menjalankan secret scanning.
+  changes:
+    name: Deteksi perubahan
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then base="$PR_BASE"; head="$PR_HEAD"
+          elif [ "$EVENT" = "push" ] && [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then base="$BEFORE"; head="$AFTER"
+          else echo "app=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          files=$(git diff --name-only "$base" "$head")
+          echo "File yang berubah:"; echo "$files"
+          if echo "$files" | grep -qvE '^(evidence/|docs/)|\.md$'; then app=true; else app=false; fi
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          echo "### Deteksi perubahan" >> "$GITHUB_STEP_SUMMARY"
+          echo "Menyentuh aplikasi/infrastruktur: **$app**" >> "$GITHUB_STEP_SUMMARY"
+
   secret-scan:
     name: Secret Scanning (Gitleaks)
     runs-on: ubuntu-latest
@@ -39,6 +68,8 @@ jobs:
 
   sca-frontend:
     name: SCA - Frontend (npm audit)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -53,6 +84,8 @@ jobs:
 
   sca-frontend-retirejs:
     name: SCA - Frontend (Retire.js)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -62,13 +95,17 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '20'
-      - name: Install dependencies
-        run: npm install
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies (persis sesuai lockfile, dari cache)
+        run: npm ci --no-audit --no-fund
       - name: Retire.js scan (gagal bila High/Critical)
         run: npx retire --severity high
 
   sca-backend:
     name: SCA - Backend (composer audit)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -83,6 +120,8 @@ jobs:
 
   sast:
     name: SAST (Semgrep - OWASP)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -116,6 +155,8 @@ jobs:
 
   iac-scan:
     name: IaC Scan (KICS)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -137,6 +178,8 @@ jobs:
 
   iac-lint:
     name: IaC Lint (ansible-lint)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -152,6 +195,8 @@ jobs:
 
   container-scan:
     name: Container Scan (Trivy)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     env:
       TRIVY_VERSION: "0.76.2"
@@ -164,10 +209,35 @@ jobs:
           echo "${TRIVY_SHA256}  trivy.tgz" | sha256sum -c -
           tar -xzf trivy.tgz trivy
           sudo mv trivy /usr/local/bin/trivy
-      - name: Build image aplikasi
-        run: |
-          docker build -t donorly-backend:ci ./backend
-          docker build -t donorly-frontend:ci ./frontend
+      - uses: docker/setup-buildx-action@594f3bf4285d9ea8dc53c9a0c9c4092420091003 # v4.4.0
+      # Layer image disimpan di cache GitHub Actions: dependensi (npm/composer)
+      # tidak dibangun ulang selama lockfile tidak berubah.
+      - name: Build image backend (dengan cache)
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        with:
+          context: ./backend
+          load: true
+          tags: donorly-backend:ci
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+      - name: Build image frontend (dengan cache)
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        with:
+          context: ./frontend
+          load: true
+          tags: donorly-frontend:ci
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+      # Database kerentanan Trivy disimpan per hari (diperbarui otomatis tiap hari)
+      - name: Tanggal untuk kunci cache Trivy
+        id: today
+        run: echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+      - name: Cache database Trivy
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ steps.today.outputs.date }}
+          restore-keys: trivy-db-
       - name: Trivy scan backend (gagal bila High/Critical)
         run: trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 donorly-backend:ci
       - name: Trivy scan frontend (gagal bila High/Critical)
@@ -176,6 +246,8 @@ jobs:
 
   dast-zap:
     name: DAST (OWASP ZAP Baseline)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     env:
       FAIL_RISK: "2"   # 3=High, 2=Medium, 1=Low
@@ -188,8 +260,27 @@ jobs:
             echo "JWT_SECRET=$(openssl rand -hex 32)"
             echo "GRAFANA_PASSWORD=$(openssl rand -hex 16)"
           } > .env
+      - uses: docker/setup-buildx-action@594f3bf4285d9ea8dc53c9a0c9c4092420091003 # v4.4.0
+      # Layer image disimpan di cache GitHub Actions: dependensi (npm/composer)
+      # tidak dibangun ulang selama lockfile tidak berubah.
+      - name: Build image backend (dengan cache)
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        with:
+          context: ./backend
+          load: true
+          tags: donorly-backend:dev
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+      - name: Build image frontend (dengan cache)
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        with:
+          context: ./frontend
+          load: true
+          tags: donorly-frontend:dev
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
       - name: Jalankan aplikasi dan tunggu sampai healthy
-        run: docker compose up -d --build --wait --wait-timeout 300 db backend frontend nginx
+        run: docker compose up -d --no-build --wait --wait-timeout 300 db backend frontend nginx
       - name: Migrasi dan seed database
         run: |
           docker compose exec -T backend php spark migrate --all
@@ -222,7 +313,7 @@ jobs:
   security-gate:
     name: Security Gate
     if: always()
-    needs: [secret-scan, sca-frontend, sca-frontend-retirejs, sca-backend, sast, iac-scan, iac-lint, container-scan, dast-zap]
+    needs: [changes, secret-scan, sca-frontend, sca-frontend-retirejs, sca-backend, sast, iac-scan, iac-lint, container-scan, dast-zap]
     runs-on: ubuntu-latest
     steps:
       - name: Putuskan lulus atau blokir
@@ -236,8 +327,18 @@ jobs:
             echo "| --- | --- |"
             echo "$RESULTS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
           } >> "$GITHUB_STEP_SUMMARY"
-          if echo "$RESULTS" | jq -e 'to_entries | any(.value.result != "success")' > /dev/null; then
+          app=$(echo "$RESULTS" | jq -r '.changes.outputs.app // "true"')
+          # Aturan: deteksi perubahan dan secret scanning WAJIB lulus. Gate lain wajib
+          # lulus bila perubahan menyentuh aplikasi; hanya boleh dilewati (skipped)
+          # bila perubahan berupa dokumen saja.
+          if [ "$app" = "true" ]; then
+            bad=$(echo "$RESULTS" | jq '[to_entries[] | select(.value.result != "success")] | length')
+          else
+            bad=$(echo "$RESULTS" | jq '[to_entries[] | select(.value.result != "success" and (.value.result != "skipped" or .key == "secret-scan" or .key == "changes"))] | length')
+          fi
+          if [ "$bad" -ne 0 ]; then
             echo "::error::Ada gate keamanan yang tidak lulus. Merge ke main diblokir."
             exit 1
           fi
-          echo "Kesembilan gate lulus." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$app" = "true" ]; then msg="Kesembilan gate lulus."; else msg="Perubahan hanya dokumen: secret scanning lulus, gate lain dilewati."; fi
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
