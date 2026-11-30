@@ -1,0 +1,23 @@
+Perbandingan waktu pipeline DevSecOps (branch main, semua job dijalankan)
+
+Sebelum : run #58 (push, tanpa cache)                 total 4m 35s
+Proses  : run #64 (push merge PR #5, cache masih kosong) total 7m 48s
+          -> run pertama menyimpan layer image ke cache GitHub, sehingga lebih lambat
+Sesudah : run #65 (manual, cache terisi)              total 3m 27s
+
+Job                         Sebelum (#58)   Sesudah (#65)
+Container Scan (Trivy)      4m 24s          1m 11s
+DAST (OWASP ZAP Baseline)   4m 19s          3m 06s
+SCA Frontend (Retire.js)    1m 23s          0m 50s
+SCA Frontend (npm audit)    0m 42s          1m 05s
+SAST (Semgrep)              0m 21s          0m 27s
+IaC Scan (KICS)             0m 34s          0m 33s
+IaC Lint (ansible-lint)     0m 51s          0m 59s
+
+Total turun 68 detik (sekitar 25%). Job terlama kini DAST, sehingga waktu total
+ditentukan oleh DAST, bukan lagi oleh build image untuk Trivy.
+
+PR khusus dokumen (PR #6, hanya file evidence/):
+  Berjalan : Deteksi perubahan (6s), Secret Scanning (7s), Security Gate (6s)
+  Dilewati : 8 job scan berat (SCA, SAST, IaC, Trivy, ZAP)
+  Secret scanning tetap wajib di setiap PR.
