@@ -143,6 +143,13 @@
         proto: tcp
       loop: ["80", "443"]
 
+    - name: Firewall - izinkan Prometheus (mon_net) membaca metrik daemon Docker
+      community.general.ufw:
+        rule: allow
+        from_ip: 172.20.4.0/24
+        port: "9323"
+        proto: tcp
+
     - name: Firewall - tolak semua koneksi masuk lainnya lalu aktifkan
       community.general.ufw:
         state: enabled
@@ -214,12 +221,16 @@
     #   no-new-privileges  : berlaku untuk semua container, bukan hanya yang diset di compose
     #   live-restore       : container tetap hidup saat daemon Docker di-restart/diperbarui
     #   log-opts           : rotasi log agar disk 30 GB tidak penuh
+    # metrics-addr: metrik daemon Docker (jumlah container berjalan) untuk alert
+    # "Container Donorly mati". Port 9323 tidak terbuka ke internet: NSG Azure dan
+    # UFW menolaknya; UFW hanya mengizinkan dari jaringan monitoring (mon_net).
     - name: Hardening daemon Docker
       ansible.builtin.copy:
         dest: /etc/docker/daemon.json
         content: |
           {
             "icc": false,
+            "metrics-addr": "0.0.0.0:9323",
             "no-new-privileges": true,
             "live-restore": true,
             "log-driver": "json-file",

@@ -297,9 +297,9 @@ groups:
               datasourceUid: eg4718lnn203kc
               model:
                 editorMode: code
-                # cAdvisor tanpa hak istimewa tidak membaca nama container Docker, hanya cgroup-nya
-                # (/system.slice/docker-<id>.scope). Stack Donorly berisi 10 container.
-                expr: count(container_last_seen{id=~"/system.slice/docker-.+"})
+                # Jumlah container berjalan menurut daemon Docker (metrics-addr).
+                # cAdvisor v0.49 tidak bisa membaca container di Docker 29. Stack Donorly = 10 container.
+                expr: sum(engine_daemon_container_states_containers{state="running"})
                 instant: true
                 intervalMs: 1000
                 maxDataPoints: 43200
