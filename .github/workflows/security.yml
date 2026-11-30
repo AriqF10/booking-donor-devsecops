@@ -1,13 +1,30 @@
 name: DevSecOps Security Pipeline
 
+# Gate berjalan pada setiap pull request ke main dan setiap perubahan yang masuk main.
+# Branch protection di GitHub mewajibkan job "Security Gate" lulus sebelum merge.
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege untuk GITHUB_TOKEN: hanya baca isi repo.
+permissions:
+  contents: read
+
+# Push baru ke PR yang sama membatalkan run lama yang belum selesai.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   secret-scan:
     name: Secret Scanning (Gitleaks)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read   # gitleaks membaca daftar commit di PR
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -16,6 +33,9 @@ jobs:
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Token hanya bisa membaca, jadi gitleaks tidak perlu menulis komentar di PR;
+          # temuan tetap tampil di log dan ringkasan job.
+          GITLEAKS_ENABLE_COMMENTS: "false"
 
   sca-frontend:
     name: SCA - Frontend (npm audit)
@@ -66,10 +86,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Install Semgrep
-        run: pip install semgrep
+      - name: Install Semgrep (versi dipin)
+        run: pip install semgrep==1.185.0
       - name: Semgrep scan (gagal bila ada temuan)
-        run: semgrep scan --config p/owasp-top-ten --config p/php --config p/javascript --error
+        run: >-
+          semgrep scan --config p/owasp-top-ten --config p/php --config p/javascript
+          --error --metrics=off --text --sarif-output=semgrep.sarif
+      - name: Ringkasan temuan Semgrep
+        if: always()
+        run: |
+          n=$(jq '[.runs[].results[]] | length' semgrep.sarif 2>/dev/null || echo "?")
+          {
+            echo "### SAST (Semgrep)"
+            echo "Jumlah temuan: **$n**"
+            if [ "$n" != "0" ] && [ "$n" != "?" ]; then
+              echo ""
+              echo "| Rule | File | Baris |"
+              echo "| --- | --- | --- |"
+              jq -r '.runs[].results[] | "| \(.ruleId | split(".") | last) | \(.locations[0].physicalLocation.artifactLocation.uri) | \(.locations[0].physicalLocation.region.startLine) |"' semgrep.sarif
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Simpan laporan Semgrep (SARIF)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: semgrep-sarif
+          path: semgrep.sarif
+          if-no-files-found: ignore
 
   iac-scan:
     name: IaC Scan (KICS)
@@ -158,3 +201,28 @@ jobs:
       - name: Tampilkan log container bila gagal
         if: failure()
         run: docker compose logs --tail 50
+
+  # Satu status check yang diwajibkan branch protection. Lulus hanya jika
+  # kedelapan gate di atas lulus; hasil tiap gate ditulis di ringkasan run.
+  security-gate:
+    name: Security Gate
+    if: always()
+    needs: [secret-scan, sca-frontend, sca-frontend-retirejs, sca-backend, sast, iac-scan, container-scan, dast-zap]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Putuskan lulus atau blokir
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          {
+            echo "### Hasil security gate"
+            echo ""
+            echo "| Gate | Hasil |"
+            echo "| --- | --- |"
+            echo "$RESULTS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if echo "$RESULTS" | jq -e 'to_entries | any(.value.result != "success")' > /dev/null; then
+            echo "::error::Ada gate keamanan yang tidak lulus. Merge ke main diblokir."
+            exit 1
+          fi
+          echo "Kedelapan gate lulus." >> "$GITHUB_STEP_SUMMARY"
