@@ -12,7 +12,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api', 'filter' => 'cors']
     $routes->post('auth/register', 'AuthController::register');
     $routes->post('auth/login', 'AuthController::login');
 
-    $routes->group('', ['filter' => 'jwtauth'], static function (RouteCollection $routes) {
+    $routes->group('', [], static function (RouteCollection $routes) {
         $routes->post('auth/logout', 'AuthController::logout');
 
         $routes->get('slots', 'SlotController::index');
