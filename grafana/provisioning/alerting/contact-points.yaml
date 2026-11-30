@@ -1,5 +1,8 @@
 # Contact point alert. URL webhook TIDAK ditulis di repo: diambil dari env
-# ALERT_WEBHOOK_URL (dari ansible-vault -> .env server -> container grafana).
+# (ansible-vault -> .env server -> container grafana).
+# Dua kanal sesuai tingkat keparahan di SOP insiden:
+#   webhook-demo      -> alert Warning  (ALERT_WEBHOOK_URL), diulang tiap 4 jam
+#   eskalasi-critical -> alert Critical (ALERT_WEBHOOK_URL_CRITICAL), diulang tiap 15 menit sampai pulih
 apiVersion: 1
 contactPoints:
   - orgId: 1
@@ -9,5 +12,14 @@ contactPoints:
         type: webhook
         settings:
           url: $ALERT_WEBHOOK_URL
+          httpMethod: POST
+        disableResolveMessage: false
+  - orgId: 1
+    name: eskalasi-critical
+    receivers:
+      - uid: eskalasi-critical
+        type: webhook
+        settings:
+          url: $ALERT_WEBHOOK_URL_CRITICAL
           httpMethod: POST
         disableResolveMessage: false
