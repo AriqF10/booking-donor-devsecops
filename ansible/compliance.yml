@@ -26,6 +26,14 @@
         version: "{{ bench_version }}"
       become: true
 
+    # docker-bench menambahkan ke log lama, jadi hapus hasil audit sebelumnya dulu
+    - name: Hapus hasil audit sebelumnya
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop: ["{{ bench_log }}", "{{ bench_log }}.json"]
+      become: true
+
     - name: Jalankan audit CIS Docker Benchmark (hanya membaca, tidak mengubah apa pun)
       ansible.builtin.command:
         cmd: sh docker-bench-security.sh -b -l {{ bench_log }}
