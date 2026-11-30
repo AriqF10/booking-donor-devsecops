@@ -287,7 +287,7 @@ groups:
       interval: 1m
       rules:
         - uid: dn-layanan-inti-mati
-          title: Layanan inti mati
+          title: Container Donorly mati
           condition: C
           data:
             - refId: A
@@ -297,7 +297,9 @@ groups:
               datasourceUid: eg4718lnn203kc
               model:
                 editorMode: code
-                expr: count(time() - container_last_seen{name=~".+-(db|backend|frontend|nginx)-1"} < 60)
+                # cAdvisor tanpa hak istimewa tidak membaca nama container Docker, hanya cgroup-nya
+                # (/system.slice/docker-<id>.scope). Stack Donorly berisi 10 container.
+                expr: count(container_last_seen{id=~"/system.slice/docker-.+"})
                 instant: true
                 intervalMs: 1000
                 maxDataPoints: 43200
@@ -322,7 +324,7 @@ groups:
                 conditions:
                     - evaluator:
                         params:
-                            - 4
+                            - 10
                         type: lt
                 expression: B
                 refId: C
@@ -331,7 +333,7 @@ groups:
           execErrState: Error
           for: 2m
           annotations:
-            summary: Kurang dari 4 container inti (db, backend, frontend, nginx) berjalan selama 2 menit
+            summary: Kurang dari 10 container Donorly berjalan selama 2 menit (cek docker compose ps)
             runbook: docs/SOP-insiden.md bagian 5 dan 8 (docker compose ps, rollback manual)
           labels:
             severity: critical
