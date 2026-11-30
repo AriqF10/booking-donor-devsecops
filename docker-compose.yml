@@ -16,7 +16,10 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    networks: [db_net]
+    # IP statis agar sesuai Tabel Pengalamatan IP di laporan (gateway = .1)
+    networks:
+      db_net:
+        ipv4_address: 172.20.3.40
     # INFO KICS "Shared Volumes": false positive, volume db_data hanya dipakai
     # oleh service db (tidak dibagi ke container lain).
     volumes:
@@ -49,7 +52,12 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    networks: [app_net, db_net]
+    # IP statis agar sesuai Tabel Pengalamatan IP di laporan (gateway = .1)
+    networks:
+      app_net:
+        ipv4_address: 172.20.2.30
+      db_net:
+        ipv4_address: 172.20.3.30
 
   frontend:
     build: ./frontend
@@ -65,7 +73,10 @@ services:
       retries: 3
       start_period: 60s
     depends_on: [backend]
-    networks: [app_net]
+    # IP statis agar sesuai Tabel Pengalamatan IP di laporan (gateway = .1)
+    networks:
+      app_net:
+        ipv4_address: 172.20.2.20
 
   nginx:
     image: owasp/modsecurity-crs:nginx-alpine
@@ -94,7 +105,12 @@ services:
       retries: 3
       start_period: 20s
     depends_on: [frontend, backend]
-    networks: [edge_net, app_net]
+    # IP statis agar sesuai Tabel Pengalamatan IP di laporan (gateway = .1)
+    networks:
+      edge_net:
+        ipv4_address: 172.20.1.10
+      app_net:
+        ipv4_address: 172.20.2.10
 
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:v0.49.1
@@ -120,7 +136,10 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-    networks: [mon_net]
+    # IP statis agar sesuai Tabel Pengalamatan IP di laporan (gateway = .1)
+    networks:
+      mon_net:
+        ipv4_address: 172.20.4.50
 
   prometheus:
     image: prom/prometheus:v2.54.1
@@ -136,7 +155,10 @@ services:
       timeout: 5s
       retries: 3
     depends_on: [cadvisor, node-exporter]
-    networks: [mon_net]
+    # IP statis agar sesuai Tabel Pengalamatan IP di laporan (gateway = .1)
+    networks:
+      mon_net:
+        ipv4_address: 172.20.4.10
 
   grafana:
     image: grafana/grafana:11.2.0
@@ -159,7 +181,10 @@ services:
       retries: 3
       start_period: 30s
     depends_on: [prometheus]
-    networks: [mon_net]
+    # IP statis agar sesuai Tabel Pengalamatan IP di laporan (gateway = .1)
+    networks:
+      mon_net:
+        ipv4_address: 172.20.4.20
 
   node-exporter:
     image: prom/node-exporter:v1.8.2
@@ -185,7 +210,10 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-    networks: [mon_net]
+    # IP statis agar sesuai Tabel Pengalamatan IP di laporan (gateway = .1)
+    networks:
+      mon_net:
+        ipv4_address: 172.20.4.60
 
   loki:
     image: grafana/loki:3.1.1
@@ -197,7 +225,10 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
-    networks: [mon_net]
+    # IP statis agar sesuai Tabel Pengalamatan IP di laporan (gateway = .1)
+    networks:
+      mon_net:
+        ipv4_address: 172.20.4.30
 
   promtail:
     image: grafana/promtail:3.1.1
@@ -217,7 +248,10 @@ services:
       timeout: 5s
       retries: 3
     depends_on: [loki]
-    networks: [mon_net]
+    # IP statis agar sesuai Tabel Pengalamatan IP di laporan (gateway = .1)
+    networks:
+      mon_net:
+        ipv4_address: 172.20.4.40
 
 networks:
   edge_net:

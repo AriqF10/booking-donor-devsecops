@@ -1,3 +1,4 @@
 .env
 backups/
 ansible/inventory-azure.ini
+incidents/

@@ -11,3 +11,5 @@ git_ref=main
 # Domain gratis dari sslip.io: IP dengan titik diganti strip, mis. 20-2-193-63.sslip.io
 app_domain=ISI_DOMAIN
 app_base_url=https://{{ app_domain }}
+# Saat rollback, kode di server ikut dikembalikan ke versi sebelumnya
+restore_code_on_rollback=true

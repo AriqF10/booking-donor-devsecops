@@ -44,6 +44,14 @@ services:
     restart: unless-stopped
   grafana:
     restart: unless-stopped
+    # Monitoring as code: datasource, alert rule, contact point, dan dashboard
+    # dimuat dari repo setiap Grafana menyala (tidak bergantung isi volume).
+    environment:
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-http://127.0.0.1:9/webhook-belum-diatur}
+    volumes:
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisioning/alerting:/etc/grafana/provisioning/alerting:ro
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
   node-exporter:
     restart: unless-stopped
   loki:

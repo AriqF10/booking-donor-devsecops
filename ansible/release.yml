@@ -8,6 +8,8 @@
 #   4. Jalankan versi baru -> tunggu healthcheck -> migrasi -> smoke test
 #   5. Jika langkah 4 gagal: pulihkan database, jalankan versi lama,
 #      verifikasi, kirim notifikasi insiden, lalu tandai rilis gagal
+#   6. Setiap insiden dicatat (waktu deteksi, waktu pulih, MTTR) sebagai file JSON
+#      di folder incidents/ pada server dan disalin ke folder incidents/ di laptop
 #
 # Pemakaian (dari root repo, di WSL/Linux):
 #   ansible-playbook -i ansible/inventory.ini ansible/release.yml
@@ -113,6 +115,11 @@
       changed_when: true
 
     # ------------------------------------------------------- rilis + rollback
+    - name: Catat waktu mulai rilis
+      ansible.builtin.set_fact:
+        release_started_epoch: "{{ now(utc=true).timestamp() | int }}"
+        release_started_iso: "{{ now(utc=true, fmt='%Y-%m-%dT%H:%M:%SZ') }}"
+
     - name: Rilis versi baru (rollback otomatis bila gagal)
       block:
         - name: Jalankan versi baru dan tunggu semua healthcheck lolos
@@ -153,6 +160,11 @@
             status_code: 401
 
       rescue:
+        - name: Catat waktu insiden terdeteksi
+          ansible.builtin.set_fact:
+            detected_epoch: "{{ now(utc=true).timestamp() | int }}"
+            detected_iso: "{{ now(utc=true, fmt='%Y-%m-%dT%H:%M:%SZ') }}"
+
         - name: Catat penyebab kegagalan
           ansible.builtin.debug:
             msg: >-
@@ -164,6 +176,16 @@
           args:
             chdir: "{{ project_dir }}"
           changed_when: true
+
+        # Di server, kode (template nginx, konfigurasi monitoring) ikut dikembalikan
+        # supaya file yang di-mount cocok dengan image versi lama. Cukup checkout lokal
+        # (tanpa fetch dari GitHub), jadi modul git tidak diperlukan.
+        - name: Kembalikan kode ke versi sebelumnya (server)
+          ansible.builtin.command: git checkout --detach {{ previous_version }}  # noqa: command-instead-of-module
+          args:
+            chdir: "{{ project_dir }}"
+          changed_when: true
+          when: restore_code_on_rollback | default(false) | bool
 
         - name: Pulihkan database dari backup (hanya jika migrasi sempat berjalan)
           ansible.builtin.shell: >-
@@ -189,25 +211,55 @@
             url: "{{ base_url }}/healthz"
             status_code: 200
 
+        - name: Hitung waktu deteksi dan MTTR
+          ansible.builtin.set_fact:
+            incident:
+              event: release_failed_rolled_back
+              host: "{{ inventory_hostname }}"
+              failed_version: "{{ new_version }}"
+              rolled_back_to: "{{ previous_version }}"
+              failed_step: "{{ ansible_failed_task.name }}"
+              database_restored: "{{ db_touched | default(false) }}"
+              release_started: "{{ release_started_iso }}"
+              detected_at: "{{ detected_iso }}"
+              recovered_at: "{{ now(utc=true, fmt='%Y-%m-%dT%H:%M:%SZ') }}"
+              time_to_detect_seconds: "{{ (detected_epoch | int) - (release_started_epoch | int) }}"
+              mttr_seconds: "{{ (now(utc=true).timestamp() | int) - (detected_epoch | int) }}"
+
+        - name: Siapkan folder catatan insiden
+          ansible.builtin.file:
+            path: "{{ project_dir }}/incidents"
+            state: directory
+            mode: "0750"
+
+        - name: Simpan catatan insiden di server
+          ansible.builtin.copy:
+            dest: "{{ project_dir }}/incidents/{{ incident.detected_at | replace(':', '') }}_{{ new_version }}.json"
+            content: "{{ incident | to_nice_json }}\n"
+            mode: "0640"
+
+        - name: Salin catatan insiden ke laptop (folder incidents/)
+          ansible.builtin.fetch:
+            src: "{{ project_dir }}/incidents/{{ incident.detected_at | replace(':', '') }}_{{ new_version }}.json"
+            dest: "{{ playbook_dir | dirname }}/incidents/"
+            flat: true
+
         - name: Kirim notifikasi insiden ke webhook
           ansible.builtin.uri:
             url: "{{ webhook_url }}"
             method: POST
             body_format: json
-            body:
-              event: release_failed_rolled_back
-              failed_version: "{{ new_version }}"
-              rolled_back_to: "{{ previous_version }}"
-              failed_step: "{{ ansible_failed_task.name }}"
-              database_restored: "{{ db_touched | default(false) }}"
-              time: "{{ now(utc=true, fmt='%Y-%m-%dT%H:%M:%SZ') }}"
+            body: "{{ incident }}"
             status_code: [200, 201, 202, 204]
           when: webhook_url | length > 0
           failed_when: false
 
         - name: Tandai rilis sebagai gagal
           ansible.builtin.fail:
-            msg: "Rilis {{ new_version }} gagal dan sudah di-rollback ke {{ previous_version }}."
+            msg: >-
+              Rilis {{ new_version }} gagal di '{{ incident.failed_step }}' dan sudah di-rollback
+              ke {{ previous_version }}. Terdeteksi {{ incident.time_to_detect_seconds }} detik setelah
+              rilis dimulai, pulih dalam {{ incident.mttr_seconds }} detik (MTTR).
 
     - name: Rilis berhasil
       ansible.builtin.debug:

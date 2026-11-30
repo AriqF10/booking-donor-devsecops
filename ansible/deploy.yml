@@ -76,12 +76,17 @@
       when: repo_access.rc != 0
 
     - name: Ambil kode versi {{ git_ref | default('main') }}
+      register: repo_update
       ansible.builtin.git:
         repo: "{{ repo_url }}"
         dest: "{{ app_dir }}"
         version: "{{ git_ref | default('main') }}"
         key_file: "{{ deploy_key }}"
         accept_hostkey: false
+
+    - name: Catat apakah kode di server berubah (dipakai di akhir deploy)
+      ansible.builtin.set_fact:
+        code_changed: "{{ repo_update.before != repo_update.after }}"
 
     # ------------------------------------------------------------------ secret
     - name: Tulis .env dari vault (hanya bisa dibaca pemilik)
@@ -288,3 +293,35 @@
 # Server yang sudah berjalan: rilis versi baru dengan backup + automated rollback
 - name: Rilis
   ansible.builtin.import_playbook: release.yml
+
+# release.yml hanya mengganti backend, frontend, dan nginx. Konfigurasi lain
+# (template nginx, Prometheus, Promtail, provisioning Grafana) berupa file
+# yang di-mount, sehingga perlu dimuat ulang saat kode berubah.
+- name: Sinkronkan konfigurasi dan service monitoring
+  hosts: app
+  gather_facts: false
+
+  tasks:
+    - name: Pastikan database dan service monitoring berjalan dengan konfigurasi terbaru
+      ansible.builtin.command: >-
+        docker compose up -d --wait --wait-timeout 180
+        db cadvisor node-exporter prometheus loki promtail grafana
+      args:
+        chdir: "{{ donorly_dir }}"
+      changed_when: true
+
+    - name: Muat ulang service yang membaca file konfigurasi (hanya jika kode berubah)
+      ansible.builtin.command: docker compose restart nginx prometheus promtail grafana
+      args:
+        chdir: "{{ donorly_dir }}"
+      changed_when: true
+      when: hostvars[inventory_hostname].code_changed | default(false) | bool
+
+    - name: Pastikan aplikasi tetap sehat setelah dimuat ulang
+      ansible.builtin.uri:
+        url: "{{ app_base_url }}/healthz"
+        status_code: 200
+      register: health_after_reload
+      retries: 12
+      delay: 5
+      until: health_after_reload.status == 200
