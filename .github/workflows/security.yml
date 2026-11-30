@@ -97,8 +97,10 @@ jobs:
           node-version: '20'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Install dependencies (persis sesuai lockfile, dari cache)
-        run: npm ci --no-audit --no-fund
+      # Catatan: npm ci belum bisa dipakai karena package-lock.json belum sinkron
+      # untuk beberapa dependensi opsional (@emnapi/*). Cache npm tetap dipakai.
+      - name: Install dependencies (dengan cache npm)
+        run: npm install --no-audit --no-fund
       - name: Retire.js scan (gagal bila High/Critical)
         run: npx retire --severity high
 
