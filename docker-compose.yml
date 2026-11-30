@@ -5,6 +5,10 @@ services:
     # CIS 5.3: buang semua capability, tambahkan hanya yang dibutuhkan entrypoint
     # postgres (mengatur kepemilikan folder data lalu pindah ke user postgres).
     cap_drop: [ALL]
+    # CIS Docker 5.11/5.12/5.29: batas memori, prioritas CPU (tier aplikasi), dan jumlah proses
+    mem_limit: 512m
+    cpu_shares: 768
+    pids_limit: 200
     # kics-scan ignore-line
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     environment:
@@ -31,6 +35,10 @@ services:
     image: donorly-backend:${APP_VERSION:-dev}
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+    # CIS Docker 5.11/5.12/5.29: batas memori, prioritas CPU (tier aplikasi), dan jumlah proses
+    mem_limit: 256m
+    cpu_shares: 768
+    pids_limit: 100
     environment:
       CI_ENVIRONMENT: development
       app.baseURL: http://localhost/
@@ -64,6 +72,10 @@ services:
     image: donorly-frontend:${APP_VERSION:-dev}
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+    # CIS Docker 5.11/5.12/5.29: batas memori, prioritas CPU (tier aplikasi), dan jumlah proses
+    mem_limit: 384m
+    cpu_shares: 768
+    pids_limit: 100
     environment:
       NEXT_PUBLIC_API_BASE_URL: /api
     healthcheck:
@@ -87,6 +99,10 @@ services:
     # produksi HTTP_BIND=0.0.0.0 (dari .env) karena port 80 memang harus publik.
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+    # CIS Docker 5.11/5.12/5.29: batas memori, prioritas CPU (tier aplikasi), dan jumlah proses
+    mem_limit: 256m
+    cpu_shares: 768
+    pids_limit: 100
     # kics-scan ignore-line
     ports:
       - "${HTTP_BIND:-127.0.0.1}:80:8080"
@@ -116,6 +132,10 @@ services:
     image: gcr.io/cadvisor/cadvisor:v0.49.1
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+    # CIS Docker 5.11/5.12/5.29: batas memori, prioritas CPU (tier monitoring), dan jumlah proses
+    mem_limit: 256m
+    cpu_shares: 256
+    pids_limit: 50
     devices:
       - /dev/kmsg
     # RISIKO DITERIMA: cAdvisor perlu membaca filesystem, cgroup (/sys), dan data
@@ -145,6 +165,10 @@ services:
     image: prom/prometheus:v2.54.1
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+    # CIS Docker 5.11/5.12/5.29: batas memori, prioritas CPU (tier monitoring), dan jumlah proses
+    mem_limit: 512m
+    cpu_shares: 256
+    pids_limit: 100
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
@@ -164,6 +188,10 @@ services:
     image: grafana/grafana:11.2.0
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+    # CIS Docker 5.11/5.12/5.29: batas memori, prioritas CPU (tier monitoring), dan jumlah proses
+    mem_limit: 384m
+    cpu_shares: 256
+    pids_limit: 100
     ports:
       - "127.0.0.1:3001:3000"
     environment:
@@ -190,6 +218,10 @@ services:
     image: prom/node-exporter:v1.8.2
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+    # CIS Docker 5.11/5.12/5.29: batas memori, prioritas CPU (tier monitoring), dan jumlah proses
+    mem_limit: 64m
+    cpu_shares: 256
+    pids_limit: 30
     command:
       - '--path.procfs=/host/proc'
       - '--path.sysfs=/host/sys'
@@ -219,6 +251,10 @@ services:
     image: grafana/loki:3.1.1
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+    # CIS Docker 5.11/5.12/5.29: batas memori, prioritas CPU (tier monitoring), dan jumlah proses
+    mem_limit: 384m
+    cpu_shares: 256
+    pids_limit: 100
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3100/ready"]
       interval: 30s
@@ -234,6 +270,10 @@ services:
     image: grafana/promtail:3.1.1
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+    # CIS Docker 5.11/5.12/5.29: batas memori, prioritas CPU (tier monitoring), dan jumlah proses
+    mem_limit: 128m
+    cpu_shares: 256
+    pids_limit: 50
     command: -config.file=/etc/promtail/config.yml
     # RISIKO DITERIMA: promtail membutuhkan Docker socket untuk menemukan container
     # dan memberi label nama pada log. Mitigasi: read-only, tanpa capability,
