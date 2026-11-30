@@ -227,6 +227,8 @@ services:
       - '--path.sysfs=/host/sys'
       - '--path.rootfs=/host/root'
       - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+      # Status container Donorly yang ditulis host (ansible/provision.yml)
+      - '--collector.textfile.directory=/host/root/var/lib/node_exporter/textfile'
     # RISIKO DITERIMA: node-exporter wajib membaca /proc, /sys, dan / milik host
     # agar metrik CPU/memori/disk akurat. Mitigasi: read-only, tanpa capability,
     # hanya di mon_net, tidak ada port yang dipublikasikan.
