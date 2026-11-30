@@ -119,13 +119,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: KICS scan Dockerfile & docker-compose (gagal bila High)
+      - name: KICS scan Dockerfile, docker-compose & Ansible (gagal bila High)
         run: |
           mkdir -p kics-results && chmod 777 kics-results
           docker run --rm -v "${{ github.workspace }}:/path" \
             checkmarx/kics@sha256:49ccc54b6ae7f5d5fc95e96f8f95c18c57f3bba047ab611a03d80792bdff6757 \
             scan -p /path -o /path/kics-results \
-            --type Dockerfile,DockerCompose \
+            --type Dockerfile,DockerCompose,Ansible \
             --report-formats json \
             --fail-on high --ci
       - name: Simpan laporan KICS
@@ -134,6 +134,21 @@ jobs:
         with:
           name: kics-results
           path: kics-results/
+
+  iac-lint:
+    name: IaC Lint (ansible-lint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install ansible-lint dan ansible-core (versi dipin)
+        run: pip install ansible-lint==26.10.1 ansible-core==2.21.6
+      - name: Install koleksi Ansible yang dipakai playbook
+        run: ansible-galaxy collection install -r ansible/requirements.yml
+      # CI tidak memegang vault password: vault terenkripsi diganti file contoh bernilai palsu
+      - name: Ganti vault terenkripsi dengan file contoh
+        run: cp ansible/vault-azure.example.yml ansible/vault-azure.yml
+      - name: ansible-lint profil production (gagal bila ada pelanggaran)
+        run: ansible-lint --profile production ansible/
 
   container-scan:
     name: Container Scan (Trivy)
@@ -203,11 +218,11 @@ jobs:
         run: docker compose logs --tail 50
 
   # Satu status check yang diwajibkan branch protection. Lulus hanya jika
-  # kedelapan gate di atas lulus; hasil tiap gate ditulis di ringkasan run.
+  # kesembilan gate di atas lulus; hasil tiap gate ditulis di ringkasan run.
   security-gate:
     name: Security Gate
     if: always()
-    needs: [secret-scan, sca-frontend, sca-frontend-retirejs, sca-backend, sast, iac-scan, container-scan, dast-zap]
+    needs: [secret-scan, sca-frontend, sca-frontend-retirejs, sca-backend, sast, iac-scan, iac-lint, container-scan, dast-zap]
     runs-on: ubuntu-latest
     steps:
       - name: Putuskan lulus atau blokir
@@ -225,4 +240,4 @@ jobs:
             echo "::error::Ada gate keamanan yang tidak lulus. Merge ke main diblokir."
             exit 1
           fi
-          echo "Kedelapan gate lulus." >> "$GITHUB_STEP_SUMMARY"
+          echo "Kesembilan gate lulus." >> "$GITHUB_STEP_SUMMARY"
