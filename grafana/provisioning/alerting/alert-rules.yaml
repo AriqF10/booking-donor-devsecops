@@ -297,9 +297,9 @@ groups:
               datasourceUid: eg4718lnn203kc
               model:
                 editorMode: code
-                # Jumlah container berjalan menurut daemon Docker (metrics-addr).
-                # cAdvisor v0.49 tidak bisa membaca container di Docker 29. Stack Donorly = 10 container.
-                expr: sum(engine_daemon_container_states_containers{state="running"})
+                # 1 = container berjalan dan tidak unhealthy (ditulis host tiap 15 detik,
+                # dibaca node-exporter). Satu instance alert per container.
+                expr: min by (name) (donorly_container_up)
                 instant: true
                 intervalMs: 1000
                 maxDataPoints: 43200
@@ -324,7 +324,7 @@ groups:
                 conditions:
                     - evaluator:
                         params:
-                            - 10
+                            - 1
                         type: lt
                 expression: B
                 refId: C
@@ -333,7 +333,7 @@ groups:
           execErrState: Error
           for: 2m
           annotations:
-            summary: Kurang dari 10 container Donorly berjalan selama 2 menit (cek docker compose ps)
+            summary: 'Container {{ $labels.name }} mati atau unhealthy selama 2 menit'
             runbook: docs/SOP-insiden.md bagian 5 dan 8 (docker compose ps, rollback manual)
           labels:
             severity: critical

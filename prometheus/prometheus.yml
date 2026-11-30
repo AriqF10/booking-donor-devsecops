@@ -13,9 +13,3 @@ scrape_configs:
   - job_name: 'node'
     static_configs:
       - targets: ['node-exporter:9100']
-
-  # Metrik daemon Docker di host, dibaca lewat gateway mon_net (172.20.4.1).
-  # Diaktifkan oleh ansible/provision.yml (metrics-addr) di server.
-  - job_name: 'docker'
-    static_configs:
-      - targets: ['172.20.4.1:9323']

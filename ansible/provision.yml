@@ -44,6 +44,8 @@
       - { path: /usr/bin/containerd, perm: wa }
       - { path: /usr/bin/containerd-shim-runc-v2, perm: wa }
       - { path: /usr/bin/runc, perm: wa }
+    # Container yang dipantau alert "Container Donorly mati" (COMPOSE_PROJECT_NAME=donorly)
+    donorly_containers: [db, backend, frontend, nginx, cadvisor, prometheus, grafana, node-exporter, loki, promtail]
     docker_arch_map:
       x86_64: amd64
       aarch64: arm64
@@ -143,12 +145,15 @@
         proto: tcp
       loop: ["80", "443"]
 
-    - name: Firewall - izinkan Prometheus (mon_net) membaca metrik daemon Docker
+    # Metrik daemon Docker (port 9323) tidak lagi dipakai: hitungannya salah setelah
+    # daemon di-restart dengan live-restore. Izin firewall-nya dicabut.
+    - name: Firewall - cabut izin port 9323 (metrik daemon Docker tidak dipakai)
       community.general.ufw:
         rule: allow
         from_ip: 172.20.4.0/24
         port: "9323"
         proto: tcp
+        delete: true
 
     - name: Firewall - tolak semua koneksi masuk lainnya lalu aktifkan
       community.general.ufw:
@@ -221,16 +226,12 @@
     #   no-new-privileges  : berlaku untuk semua container, bukan hanya yang diset di compose
     #   live-restore       : container tetap hidup saat daemon Docker di-restart/diperbarui
     #   log-opts           : rotasi log agar disk 30 GB tidak penuh
-    # metrics-addr: metrik daemon Docker (jumlah container berjalan) untuk alert
-    # "Container Donorly mati". Port 9323 tidak terbuka ke internet: NSG Azure dan
-    # UFW menolaknya; UFW hanya mengizinkan dari jaringan monitoring (mon_net).
     - name: Hardening daemon Docker
       ansible.builtin.copy:
         dest: /etc/docker/daemon.json
         content: |
           {
             "icc": false,
-            "metrics-addr": "0.0.0.0:9323",
             "no-new-privileges": true,
             "live-restore": true,
             "log-driver": "json-file",
@@ -244,6 +245,72 @@
         name: docker
         state: started
         enabled: true
+
+    # ------------------------------------------- status container (monitoring)
+    # Setiap 15 detik host menulis status tiap container Donorly ke file yang dibaca
+    # node-exporter (textfile collector): 1 = berjalan dan tidak unhealthy, 0 = mati
+    # atau unhealthy. Dipakai alert "Container Donorly mati" (cAdvisor v0.49 tidak
+    # dapat membaca container di Docker 29).
+    - name: Folder textfile collector node-exporter
+      ansible.builtin.file:
+        path: /var/lib/node_exporter/textfile
+        state: directory
+        mode: "0755"
+
+    - name: Skrip status container Donorly
+      ansible.builtin.copy:
+        dest: /usr/local/bin/donorly-container-status
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          set -eu
+          DIR=/var/lib/node_exporter/textfile
+          TMP="$DIR/.donorly.prom.$$"
+          PS=$(docker ps --format '{% raw %}{{.Names}} {{.Status}}{% endraw %}')
+          {
+            echo '# HELP donorly_container_up 1 bila container berjalan dan tidak unhealthy, 0 bila tidak'
+            echo '# TYPE donorly_container_up gauge'
+            for svc in {{ donorly_containers | join(' ') }}; do
+              line=$(echo "$PS" | grep "^donorly-$svc-1 " || true)
+              if [ -n "$line" ] && ! echo "$line" | grep -q "(unhealthy)"; then v=1; else v=0; fi
+              echo "donorly_container_up{name=\"$svc\"} $v"
+            done
+          } > "$TMP"
+          mv "$TMP" "$DIR/donorly.prom"
+
+    - name: Service dan timer status container (tiap 15 detik)
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/{{ item.name }}"
+        mode: "0644"
+        content: "{{ item.content }}"
+      loop:
+        - name: donorly-container-status.service
+          content: |
+            [Unit]
+            Description=Tulis status container Donorly untuk node-exporter
+            After=docker.service
+            [Service]
+            Type=oneshot
+            ExecStart=/usr/local/bin/donorly-container-status
+        - name: donorly-container-status.timer
+          content: |
+            [Unit]
+            Description=Jalankan donorly-container-status tiap 15 detik
+            [Timer]
+            OnBootSec=30s
+            OnUnitActiveSec=15s
+            AccuracySec=1s
+            [Install]
+            WantedBy=timers.target
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Timer status container aktif
+      ansible.builtin.systemd_service:
+        name: donorly-container-status.timer
+        state: started
+        enabled: true
+        daemon_reload: true
 
     # ------------------------------------------------------- audit (CIS 1.1.x)
     # Setiap perubahan pada daemon, konfigurasi, dan binari Docker tercatat oleh
