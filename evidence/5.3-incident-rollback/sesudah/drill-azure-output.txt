@@ -1,0 +1,228 @@
+
+PLAY [Siapkan kode, konfigurasi, dan HTTPS di server] **************************
+
+TASK [Pastikan variabel wajib sudah diisi di inventory] ************************
+ok: [azure] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [Pin kunci host GitHub] ***************************************************
+ok: [azure]
+
+TASK [Buat deploy key khusus server (sekali saja)] *****************************
+ok: [azure]
+
+TASK [Baca public key deploy] **************************************************
+ok: [azure]
+
+TASK [Uji akses read-only ke repo] *********************************************
+ok: [azure]
+
+TASK [Berhenti dan minta deploy key didaftarkan di GitHub] *********************
+skipping: [azure]
+
+TASK [Ambil kode versi drill/auth-bypass] **************************************
+changed: [azure]
+
+TASK [Catat apakah kode di server berubah (dipakai di akhir deploy)] ***********
+ok: [azure]
+
+TASK [Tulis .env dari vault (hanya bisa dibaca pemilik)] ***********************
+ok: [azure]
+
+TASK [Arahkan domain aplikasi ke loopback untuk smoke test lokal] **************
+ok: [azure]
+
+TASK [Pasang certbot] **********************************************************
+ok: [azure]
+
+TASK [Cek apakah sertifikat sudah ada] *****************************************
+ok: [azure]
+
+TASK [Bebaskan port 80 untuk verifikasi Let's Encrypt (jika nginx sudah jalan)] ***
+skipping: [azure]
+
+TASK [Terbitkan sertifikat Let's Encrypt] **************************************
+skipping: [azure]
+
+TASK [Cari UID/GID user nginx di dalam image WAF] ******************************
+ok: [azure]
+
+TASK [Simpan GID nginx] ********************************************************
+ok: [azure]
+
+TASK [Pasang hook certbot (salin sertifikat, stop/start nginx saat perpanjang)] ***
+ok: [azure] => (item=deploy)
+ok: [azure] => (item=pre)
+ok: [azure] => (item=post)
+
+TASK [Salin sertifikat ke folder nginx (pertama kali)] *************************
+ok: [azure]
+
+TASK [Perpanjangan sertifikat otomatis (timer systemd certbot)] ****************
+ok: [azure]
+
+TASK [Cek apakah aplikasi sudah pernah berjalan] *******************************
+ok: [azure]
+
+TASK [Tentukan mode deploy] ****************************************************
+ok: [azure]
+
+TASK [Ambil hash commit sebagai versi] *****************************************
+skipping: [azure]
+
+TASK [Build image aplikasi] ****************************************************
+skipping: [azure]
+
+TASK [Jalankan semua service dan tunggu healthcheck] ***************************
+skipping: [azure]
+
+TASK [Migrasi database] ********************************************************
+skipping: [azure]
+
+TASK [Isi data demo (hanya jika -e seed_demo=true)] ****************************
+skipping: [azure]
+
+TASK [Buat hash bcrypt password admin dari vault] ******************************
+skipping: [azure]
+
+TASK [Ganti password admin demo] ***********************************************
+skipping: [azure]
+
+TASK [Smoke test bootstrap] ****************************************************
+skipping: [azure] => (item={'path': '/healthz', 'status': 200}) 
+skipping: [azure] => (item={'path': '/login', 'status': 200}) 
+skipping: [azure] => (item={'path': '/api/slots', 'status': 401}) 
+skipping: [azure]
+
+TASK [Bootstrap selesai] *******************************************************
+skipping: [azure]
+
+TASK [Lewati release.yml jika barusan bootstrap] *******************************
+ok: [azure]
+
+PLAY [Rilis Donorly dengan automated rollback] *********************************
+
+TASK [Lewati rilis jika server baru saja di-bootstrap] *************************
+skipping: [azure]
+
+TASK [Ambil hash commit HEAD sebagai versi baru] *******************************
+ok: [azure]
+
+TASK [Tetapkan versi baru] *****************************************************
+ok: [azure]
+
+TASK [Cari container backend yang sedang berjalan] *****************************
+ok: [azure]
+
+TASK [Baca nama image yang sedang berjalan] ************************************
+ok: [azure]
+
+TASK [Tetapkan versi sebelumnya (target rollback)] *****************************
+ok: [azure]
+
+TASK [Pastikan ada versi sehat yang bisa dituju saat rollback] *****************
+ok: [azure] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [Tampilkan rencana rilis] *************************************************
+ok: [azure] => {
+    "msg": "Rilis 3b42a14 -> d2e78bf"
+}
+
+TASK [Siapkan folder backup] ***************************************************
+ok: [azure]
+
+TASK [Tetapkan nama file backup] ***********************************************
+ok: [azure]
+
+TASK [Backup database sebelum rilis (pg_dump)] *********************************
+changed: [azure]
+
+TASK [Build image versi baru] **************************************************
+changed: [azure]
+
+TASK [Catat waktu mulai rilis] *************************************************
+ok: [azure]
+
+TASK [Jalankan versi baru dan tunggu semua healthcheck lolos] ******************
+changed: [azure]
+
+TASK [Tandai bahwa database akan diubah oleh migrasi] **************************
+ok: [azure]
+
+TASK [Jalankan migrasi database] ***********************************************
+changed: [azure]
+
+TASK [Smoke test - nginx dan WAF hidup] ****************************************
+ok: [azure]
+
+TASK [Smoke test - halaman login frontend tampil] ******************************
+ok: [azure]
+
+TASK [Smoke test - API backend menjawab dan autentikasi berjalan (401 tanpa token)] ***
+[ERROR]: Task failed: Module failed: Status code was 200 and not [401]: OK (unknown bytes)
+Origin: /mnt/c/Users/Ariq/booking-donor-devsecops/ansible/release.yml:157:11
+
+155             status_code: 200
+156
+157         - name: Smoke test - API backend menjawab dan autentikasi berjalan (401 tanpa token)
+              ^ column 11
+
+fatal: [azure]: FAILED! => {"access_control_allow_origin": "https://20-2-193-63.sslip.io", "cache_control": "no-store, max-age=0, no-cache", "changed": false, "connection": "close", "content_type": "application/json; charset=UTF-8", "cookies": {}, "cookies_string": "", "cross_origin_embedder_policy": "require-corp", "cross_origin_opener_policy": "same-origin", "cross_origin_resource_policy": "same-origin", "date": "Mon, 30 Nov 2026 08:38:17 GMT", "elapsed": 0, "host": "20-2-193-63.sslip.io", "json": {"data": [{"id": 1, "jam_mulai": "09:00", "jam_selesai": "11:00", "kuota_sisa": 19, "kuota_total": 20, "tanggal": "2026-11-26"}, {"id": 2, "jam_mulai": "13:00", "jam_selesai": "15:00", "kuota_sisa": 0, "kuota_total": 20, "tanggal": "2026-11-26"}, {"id": 3, "jam_mulai": "09:00", "jam_selesai": "11:00", "kuota_sisa": 15, "kuota_total": 15, "tanggal": "2026-11-28"}, {"id": 4, "jam_mulai": "08:00", "jam_selesai": "10:00", "kuota_sisa": 1, "kuota_total": 1, "tanggal": "2026-11-30"}], "success": true}, "msg": "Status code was 200 and not [401]: OK (unknown bytes)", "permissions_policy": "camera=(), microphone=(), geolocation=(), payment=()", "redirected": false, "referrer_policy": "strict-origin-when-cross-origin", "status": 200, "strict_transport_security": "max-age=31536000", "transfer_encoding": "chunked", "url": "https://20-2-193-63.sslip.io/api/slots", "x_content_type_options": "nosniff", "x_frame_options": "DENY"}
+
+TASK [Catat waktu insiden terdeteksi] ******************************************
+ok: [azure]
+
+TASK [Catat penyebab kegagalan] ************************************************
+ok: [azure] => {
+    "msg": "Rilis d2e78bf GAGAL di langkah 'Smoke test - API backend menjawab dan autentikasi berjalan (401 tanpa token)'. Memulai rollback ke 3b42a14."
+}
+
+TASK [Hentikan backend versi gagal (melepas koneksi database)] *****************
+changed: [azure]
+
+TASK [Kembalikan kode ke versi sebelumnya (server)] ****************************
+changed: [azure]
+
+TASK [Pulihkan database dari backup (hanya jika migrasi sempat berjalan)] ******
+changed: [azure]
+
+TASK [ROLLBACK - jalankan kembali versi sebelumnya] ****************************
+changed: [azure]
+
+TASK [Verifikasi rollback - aplikasi kembali sehat] ****************************
+ok: [azure]
+
+TASK [Hitung waktu deteksi dan MTTR] *******************************************
+ok: [azure]
+
+TASK [Siapkan folder catatan insiden] ******************************************
+changed: [azure]
+
+TASK [Simpan catatan insiden di server] ****************************************
+changed: [azure]
+
+TASK [Salin catatan insiden ke laptop (folder incidents/)] *********************
+changed: [azure]
+
+TASK [Kirim notifikasi insiden ke webhook] *************************************
+skipping: [azure]
+
+TASK [Tandai rilis sebagai gagal] **********************************************
+[ERROR]: Task failed: Action failed: Rilis d2e78bf gagal di 'Smoke test - API backend menjawab dan autentikasi berjalan (401 tanpa token)' dan sudah di-rollback ke 3b42a14. Terdeteksi 30 detik setelah rilis dimulai, pulih dalam 31 detik (MTTR).
+Origin: /mnt/c/Users/Ariq/booking-donor-devsecops/ansible/release.yml:257:11
+
+255           failed_when: false
+256
+257         - name: Tandai rilis sebagai gagal
+              ^ column 11
+
+fatal: [azure]: FAILED! => {"changed": false, "msg": "Rilis d2e78bf gagal di 'Smoke test - API backend menjawab dan autentikasi berjalan (401 tanpa token)' dan sudah di-rollback ke 3b42a14. Terdeteksi 30 detik setelah rilis dimulai, pulih dalam 31 detik (MTTR)."}
+
+PLAY RECAP *********************************************************************
+azure                      : ok=47   changed=12   unreachable=0    failed=1    skipped=13   rescued=1    ignored=0   
+
