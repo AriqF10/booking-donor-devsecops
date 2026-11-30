@@ -1,0 +1,8 @@
+# Contoh STRUKTUR ansible/vault-azure.yml dengan nilai palsu.
+# File asli terenkripsi (ansible-vault) dan hanya bisa dibuka dengan vault password.
+# Pipeline CI memakai file ini sebagai pengganti saat ansible-lint, sehingga CI
+# tidak pernah memegang vault password ataupun secret produksi.
+vault_postgres_password: "contoh-bukan-secret"
+vault_jwt_secret: "contoh-bukan-secret-minimal-32-karakter"
+vault_grafana_password: "contoh-bukan-secret"
+vault_admin_password: "contoh-bukan-secret"

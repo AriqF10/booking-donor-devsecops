@@ -1,0 +1,60 @@
+---
+# Audit kepatuhan CIS Docker Benchmark di server memakai docker-bench-security.
+# Hasil (log + JSON) disalin ke evidence/3.2-iac/<label>/ di laptop.
+#
+# Pemakaian (dari root repo, di WSL):
+#   ansible-playbook -i ansible/inventory-azure.ini ansible/compliance.yml -e label=sebelum
+#   ansible-playbook -i ansible/inventory-azure.ini ansible/compliance.yml -e label=sesudah
+
+- name: Audit CIS Docker Benchmark
+  hosts: app
+  gather_facts: false
+
+  vars:
+    label: hasil
+    bench_dir: /opt/docker-bench-security
+    # Dipin ke commit tag v1.6.1 (rantai pasok: bukan cabang yang bisa berubah)
+    bench_version: ba0b402ea56aafbb9a56f09cc13ee629160c58b6
+    bench_log: /tmp/docker-bench.log
+    evidence_dir: "{{ playbook_dir | dirname }}/evidence/3.2-iac/{{ label }}"
+
+  tasks:
+    - name: Ambil docker-bench-security versi yang dipin
+      ansible.builtin.git:
+        repo: https://github.com/docker/docker-bench-security.git
+        dest: "{{ bench_dir }}"
+        version: "{{ bench_version }}"
+      become: true
+
+    - name: Jalankan audit CIS Docker Benchmark (hanya membaca, tidak mengubah apa pun)
+      ansible.builtin.command:
+        cmd: sh docker-bench-security.sh -b -l {{ bench_log }}
+        chdir: "{{ bench_dir }}"
+      become: true
+      changed_when: false
+
+    - name: Hitung hasil per status
+      ansible.builtin.shell: >-
+        set -o pipefail;
+        for s in PASS WARN INFO NOTE; do
+        printf '%s %s\n' "$s" "$(grep -c "^\[$s\]" {{ bench_log }} || true)"; done;
+        grep -E '^\[INFO\] (Checks|Score)' {{ bench_log }}
+      args:
+        executable: /bin/bash
+      register: bench_summary
+      changed_when: false
+      become: true
+
+    - name: Tampilkan ringkasan
+      ansible.builtin.debug:
+        msg: "{{ bench_summary.stdout_lines }}"
+
+    - name: Salin hasil audit ke folder evidence di laptop
+      ansible.builtin.fetch:
+        src: "{{ item.src }}"
+        dest: "{{ evidence_dir }}/{{ item.name }}"
+        flat: true
+      loop:
+        - { src: "{{ bench_log }}", name: "docker-bench-{{ label }}.log" }
+        - { src: "{{ bench_log }}.json", name: "docker-bench-{{ label }}.json" }
+      become: true
