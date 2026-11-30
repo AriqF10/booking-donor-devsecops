@@ -78,7 +78,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '20'
+          node-version: '24'  # sama dengan base image frontend (node:24-alpine)
       - name: npm audit (gagal bila High/Critical)
         run: npm audit --audit-level=high
 
@@ -94,13 +94,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '20'
+          node-version: '24'  # sama dengan base image frontend (node:24-alpine)
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      # Catatan: npm ci belum bisa dipakai karena package-lock.json belum sinkron
-      # untuk beberapa dependensi opsional (@emnapi/*). Cache npm tetap dipakai.
-      - name: Install dependencies (dengan cache npm)
-        run: npm install --no-audit --no-fund
+      - name: Install dependencies (npm ci, dengan cache npm)
+        run: npm ci --no-audit --no-fund
       - name: Retire.js scan (gagal bila High/Critical)
         run: npx retire --severity high
 

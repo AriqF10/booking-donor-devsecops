@@ -3,7 +3,8 @@ FROM node:24-alpine AS build
 RUN apk upgrade --no-cache
 WORKDIR /app
 COPY package*.json ./
-RUN npm install
+# npm ci memasang versi persis dari package-lock.json (build yang bisa diulang)
+RUN npm ci --no-audit --no-fund
 COPY . .
 # Di mode produksi, variabel NEXT_PUBLIC_* dibakar ke bundle saat build
 ENV NEXT_PUBLIC_API_BASE_URL=/api \
