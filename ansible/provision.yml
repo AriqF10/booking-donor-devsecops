@@ -27,6 +27,23 @@
     app_dir: "{{ donorly_dir | default('/opt/donorly') }}"
     swap_size_mb: 2048
     docker_gpg_fingerprint: "9DC858229FC7DD38854AE2D88D81803C0EBFCD88"
+    # CIS Docker Benchmark 1.1.3 s.d. 1.1.18: path yang diaudit oleh auditd.
+    # Folder data/runtime hanya diawasi perubahan atributnya (-p a) supaya log audit
+    # tidak dibanjiri tulisan log container; file konfigurasi dan binari diawasi
+    # setiap penulisan dan perubahan atribut (-p wa).
+    docker_audit_paths:
+      - { path: /usr/bin/dockerd, perm: wa }
+      - { path: /run/containerd, perm: a }
+      - { path: /var/lib/docker, perm: a }
+      - { path: /etc/docker, perm: wa }
+      - { path: /lib/systemd/system/docker.service, perm: wa }
+      - { path: /lib/systemd/system/docker.socket, perm: wa }
+      - { path: /etc/default/docker, perm: wa }
+      - { path: /etc/docker/daemon.json, perm: wa }
+      - { path: /etc/containerd/config.toml, perm: wa }
+      - { path: /usr/bin/containerd, perm: wa }
+      - { path: /usr/bin/containerd-shim-runc-v2, perm: wa }
+      - { path: /usr/bin/runc, perm: wa }
     docker_arch_map:
       x86_64: amd64
       aarch64: arm64
@@ -46,6 +63,10 @@
       ansible.builtin.service:
         name: docker
         state: restarted
+
+    - name: Muat aturan audit
+      ansible.builtin.command: augenrules --load
+      changed_when: true
 
   tasks:
     - name: Pastikan target adalah Ubuntu 22.04
@@ -210,6 +231,41 @@
     - name: Docker aktif dan berjalan saat boot
       ansible.builtin.service:
         name: docker
+        state: started
+        enabled: true
+
+    # ------------------------------------------------------- audit (CIS 1.1.x)
+    # Setiap perubahan pada daemon, konfigurasi, dan binari Docker tercatat oleh
+    # auditd sebagai jejak audit host (CIS Docker Benchmark 1.1.3 s.d. 1.1.18).
+    - name: Pasang auditd
+      ansible.builtin.apt:
+        name: auditd
+        state: present
+
+    - name: Cek file dan folder Docker yang akan diaudit
+      ansible.builtin.stat:
+        path: "{{ item.path }}"
+      loop: "{{ docker_audit_paths }}"
+      loop_control:
+        label: "{{ item.path }}"
+      register: audit_paths
+
+    # Hanya path yang ada yang dimasukkan: auditctl menolak memuat aturan
+    # untuk file yang tidak ada.
+    - name: Aturan audit untuk Docker
+      ansible.builtin.copy:
+        dest: /etc/audit/rules.d/docker.rules
+        mode: "0640"
+        content: |
+          # Dikelola Ansible (provision.yml). CIS Docker Benchmark 1.1.x
+          {% for r in audit_paths.results if r.stat.exists %}
+          -w {{ r.item.path }} -p {{ r.item.perm }} -k docker
+          {% endfor %}
+      notify: Muat aturan audit
+
+    - name: Auditd aktif dan berjalan saat boot
+      ansible.builtin.service:
+        name: auditd
         state: started
         enabled: true
 
