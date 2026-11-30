@@ -16,3 +16,8 @@ IaC Lint (ansible-lint)     0m 51s          0m 59s
 
 Total turun 68 detik (sekitar 25%). Job terlama kini DAST, sehingga waktu total
 ditentukan oleh DAST, bukan lagi oleh build image untuk Trivy.
+
+PR khusus dokumen (PR #6, hanya file evidence/):
+  Berjalan : Deteksi perubahan (6s), Secret Scanning (7s), Security Gate (6s)
+  Dilewati : 8 job scan berat (SCA, SAST, IaC, Trivy, ZAP)
+  Secret scanning tetap wajib di setiap PR.
