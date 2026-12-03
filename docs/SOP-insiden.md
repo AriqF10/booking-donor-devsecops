@@ -53,7 +53,7 @@ Level memakai dua nilai yang sama dengan label `severity` pada alert Grafana, se
 | Level | Kriteria | Pemicu otomatis | Mulai ditangani |
 |---|---|---|---|
 | Critical | Layanan tidak tersedia, celah keamanan aktif, data mungkin bocor, atau serangan masif | Alert `Container Donorly mati` (container mati atau unhealthy selama 2 menit; menyebut nama container); alert `WAF - Attack Detected (critical)` (>20 serangan diblokir dalam 5 menit); event `release_failed_rolled_back`; Gitleaks menemukan secret | ≤ 15 menit |
-| Warning | Ancaman terdeteksi dan tertahan, atau tanda awal gangguan; layanan masih berjalan | Alert `WAF - Attack Detected` (≥1 serangan diblokir per menit); `Lonjakan error 5xx` (>10 dalam 5 menit); `high memory usage` (>85% selama 5 menit); `Disk hampir penuh` (>80% selama 5 menit); `Target monitoring mati` (2 menit) | ≤ 24 jam |
+| Warning | Ancaman terdeteksi dan tertahan, atau tanda awal gangguan; layanan masih berjalan | Alert `WAF - Attack Detected` (≥1 serangan diblokir per menit); `Lonjakan error 5xx` (>10 dalam 5 menit); `high memory usage` (>85% selama 5 menit); `Disk hampir penuh` (>80% selama 5 menit); `Target monitoring mati` (2 menit); `Percobaan login SSH berulang` (>10 gagal dalam 5 menit); `IP diblokir fail2ban` | ≤ 24 jam |
 
 Secret yang sudah ter-push ke GitHub, termasuk ke branch PR yang belum di-merge, selalu **Critical** walaupun belum ada bukti disalahgunakan.
 
@@ -64,7 +64,7 @@ Kontrol yang sudah ada sebelum insiden terjadi:
 | Fungsi | Kontrol |
 |---|---|
 | Pencegahan | Ruleset `main`: perubahan wajib lewat PR dan check **Security Gate** (Gitleaks, npm audit, Retire.js, composer audit, Semgrep, KICS, ansible-lint, Trivy, OWASP ZAP); WAF ModSecurity + OWASP CRS; TLS 1.2/1.3 + HSTS; segmentasi 4 jaringan; container non-root, `cap_drop: ALL`, `no-new-privileges`, batas memori/CPU/PID; secret produksi hanya di `ansible/vault-azure.yml` (terenkripsi) dan `.env` server (mode 0600) |
-| Deteksi | Healthcheck di 10 service; status setiap container ditulis host tiap 15 detik dan dibaca node-exporter; 7 alert Grafana dengan kanal Warning dan Critical terpisah (dimuat dari repo); log semua container terpusat di Loki; auditd memantau file Docker; fail2ban untuk SSH |
+| Deteksi | Healthcheck di 10 service; status setiap container ditulis host tiap 15 detik dan dibaca node-exporter; 9 alert Grafana dengan kanal Warning dan Critical terpisah (dimuat dari repo); dashboard *Ringkasan Layanan* dan *Keamanan*; log semua container serta log SSH, fail2ban, dan auditd host terpusat di Loki |
 | Pemulihan | `ansible/release.yml`: backup database sebelum rilis, image bertag hash commit, smoke test, rollback otomatis (kode, image, database), catatan insiden JSON berisi TTD dan MTTR |
 
 Syarat agar pemulihan bisa dijalankan:
@@ -96,7 +96,9 @@ docker compose logs <service> --tail 50
 docker compose images backend frontend
 ```
 
-Grafana dan Prometheus tidak dibuka ke internet. Akses lewat tunnel SSH, lalu buka `http://localhost:3301` di laptop (port 3301 dipakai agar tidak bentrok dengan Grafana lokal di 3001):
+Grafana dibuka di `https://20-2-193-63.sslip.io/grafana/` (login user `admin`; password di vault). Akses ini melewati nginx + WAF, wajib login, dan percobaan login dibatasi 10 per menit per IP. Halaman pertama setelah login adalah dashboard *Donorly – Ringkasan Layanan*; dashboard *Donorly – Keamanan* merangkum serangan WAF, login SSH gagal, blokir fail2ban, dan jejak audit Docker. Prometheus dan Loki tetap tidak dibuka ke internet.
+
+Bila akses HTTPS bermasalah, Grafana tetap bisa dibuka lewat tunnel SSH, lalu `http://localhost:3301/grafana/`:
 
 ```bash
 ssh -i ~/.ssh/donorly_azure -L 3301:127.0.0.1:3001 donorly@20.2.193.63

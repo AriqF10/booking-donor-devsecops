@@ -511,3 +511,124 @@ groups:
             group_wait: 30s
             group_interval: 5m
             repeat_interval: 4h
+    - orgId: 1
+      name: Host
+      folder: Keamanan
+      interval: 1m
+      rules:
+        - uid: dn-ssh-brute-force
+          title: Percobaan login SSH berulang
+          condition: C
+          data:
+            - refId: A
+              queryType: instant
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: fg4djtxl3bta8e
+              model:
+                datasource:
+                    type: loki
+                    uid: fg4djtxl3bta8e
+                editorMode: code
+                expr: 'sum(count_over_time({job="host", filename="/var/log/host/auth.log"} |~ "sshd.*(Invalid user|authenticating user|Failed password)" [5m]))'
+                intervalMs: 1000
+                maxDataPoints: 43200
+                queryType: instant
+                refId: A
+            - refId: B
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                expression: A
+                reducer: last
+                refId: B
+                type: reduce
+            - refId: C
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 10
+                        type: gt
+                expression: B
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: Error
+          for: 0s
+          annotations:
+            summary: Lebih dari 10 percobaan login SSH gagal dalam 5 menit
+            runbook: docs/SOP-insiden.md bagian 5 (cek IP sumber di dashboard Keamanan, status fail2ban)
+          labels:
+            severity: warning
+          isPaused: false
+          notification_settings:
+            receiver: webhook-demo
+            group_wait: 30s
+            group_interval: 5m
+            repeat_interval: 4h
+        - uid: dn-fail2ban-ban
+          title: IP diblokir fail2ban
+          condition: C
+          data:
+            - refId: A
+              queryType: instant
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: fg4djtxl3bta8e
+              model:
+                datasource:
+                    type: loki
+                    uid: fg4djtxl3bta8e
+                editorMode: code
+                expr: 'sum(count_over_time({job="host", filename="/var/log/host/fail2ban.log"} |= "] Ban " [5m]))'
+                intervalMs: 1000
+                maxDataPoints: 43200
+                queryType: instant
+                refId: A
+            - refId: B
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                expression: A
+                reducer: last
+                refId: B
+                type: reduce
+            - refId: C
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                expression: B
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: Error
+          for: 0s
+          annotations:
+            summary: fail2ban memblokir IP setelah 3 kali gagal login SSH
+            runbook: docs/SOP-insiden.md bagian 5 (sudo fail2ban-client status sshd)
+          labels:
+            severity: warning
+          isPaused: false
+          notification_settings:
+            receiver: webhook-demo
+            group_wait: 30s
+            group_interval: 5m
+            repeat_interval: 4h

@@ -2,6 +2,9 @@
 # Dipasang oleh docker-compose.prod.yml menggantikan default.conf.template.
 # Variabel ${...} diisi entrypoint image dari environment container.
 
+# Batas laju percobaan login Grafana: 10 per menit per IP (di luar itu 503)
+limit_req_zone $binary_remote_addr zone=grafana_login:1m rate=10r/m;
+
 # Tolak Host/SNI yang tidak dikenal (allowlist), baik HTTP maupun HTTPS
 server {
     listen ${PORT} default_server;
@@ -71,6 +74,29 @@ server {
     # /api diteruskan ke backend
     location /api/ {
         proxy_pass http://backend:8080;
+        proxy_set_header Host $server_name;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+
+    # Grafana (monitoring) lewat HTTPS. Tetap melewati WAF, wajib login Grafana,
+    # dan percobaan login dibatasi lajunya. Prometheus dan Loki tetap tidak publik.
+    location = /grafana {
+        return 301 /grafana/;
+    }
+
+    location /grafana/ {
+        proxy_pass http://grafana:3000;
+        proxy_set_header Host $server_name;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+
+    location = /grafana/login {
+        limit_req zone=grafana_login burst=5 nodelay;
+        proxy_pass http://grafana:3000;
         proxy_set_header Host $server_name;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-Proto https;

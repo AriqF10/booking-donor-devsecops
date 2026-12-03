@@ -46,16 +46,41 @@ services:
     restart: unless-stopped
     # Monitoring as code: datasource, alert rule, contact point, dan dashboard
     # dimuat dari repo setiap Grafana menyala (tidak bergantung isi volume).
+    # Grafana dibuka di https://<domain>/grafana/ lewat nginx (WAF + login).
     environment:
+      GF_SERVER_DOMAIN: ${APP_DOMAIN}
+      GF_SERVER_ROOT_URL: https://${APP_DOMAIN}/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_SECURITY_COOKIE_SAMESITE: strict
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/json/donorly-ringkasan.json
       ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-http://127.0.0.1:9/webhook-belum-diatur}
       ALERT_WEBHOOK_URL_CRITICAL: ${ALERT_WEBHOOK_URL_CRITICAL:-http://127.0.0.1:9/webhook-belum-diatur}
     volumes:
       - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
       - ./grafana/provisioning/alerting:/etc/grafana/provisioning/alerting:ro
       - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/grafana/api/health"]
+    # nginx menjangkau Grafana lewat app_net (IP .2.40); Prometheus dan Loki tetap hanya di mon_net
+    networks:
+      app_net:
+        ipv4_address: 172.20.2.40
   node-exporter:
     restart: unless-stopped
   loki:
     restart: unless-stopped
   promtail:
     restart: unless-stopped
+    # Jejak audit host: log SSH (auth.log), fail2ban, dan auditd dibaca read-only.
+    # group_add 4 (adm) memberi hak baca auth.log/fail2ban.log tanpa menambah capability.
+    group_add: ["4"]
+    volumes:
+      # RISIKO DITERIMA (KICS "Volume Has Sensitive Host Directory"): hanya /var/log, read-only.
+      # kics-scan ignore-line
+      - /var/log:/var/log/host:ro
