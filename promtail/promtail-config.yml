@@ -18,3 +18,45 @@ scrape_configs:
         target_label: 'container'
       - source_labels: ['__meta_docker_container_log_stream']
         target_label: 'stream'
+
+  # Jejak audit host (hanya di server; /var/log host dipasang read-only ke /var/log/host
+  # oleh docker-compose.prod.yml). Di laptop file ini tidak ada dan job ini diam saja.
+  - job_name: host
+    # Waktu kejadian diambil dari isi baris log (bukan waktu dibaca), sehingga log lama
+    # yang terbaca saat promtail pertama menyala tidak dianggap kejadian baru oleh alert.
+    pipeline_stages:
+      - regex:
+          expression: '^(?P<ts_syslog>[A-Z][a-z]{2}\s+\d+ \d{2}:\d{2}:\d{2}) '
+      - timestamp:
+          source: ts_syslog
+          format: 'Jan _2 15:04:05'
+          location: UTC
+      - regex:
+          expression: '^(?P<ts_iso>\d{4}-\d{2}-\d{2}T\S+) '
+      - timestamp:
+          source: ts_iso
+          format: RFC3339Nano
+      - regex:
+          expression: '^(?P<ts_f2b>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}),\d+ '
+      - timestamp:
+          source: ts_f2b
+          format: '2006-01-02 15:04:05'
+          location: UTC
+      - regex:
+          expression: 'msg=audit\((?P<ts_audit>\d+)\.\d+:'
+      - timestamp:
+          source: ts_audit
+          format: Unix
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: host
+          __path__: /var/log/host/auth.log
+      - targets: [localhost]
+        labels:
+          job: host
+          __path__: /var/log/host/fail2ban.log
+      - targets: [localhost]
+        labels:
+          job: audit
+          __path__: /var/log/host/audit/audit.log
